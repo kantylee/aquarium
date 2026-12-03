@@ -1,8 +1,12 @@
 # 霓虹魚缸 Neon Aquarium（跨屏互動網頁版）
 
-靈感源自 [AnonymXXX/m5-aquarium](https://github.com/AnonymXXX/m5-aquarium)，一套程式碼同時支援 **GitHub Pages（純靜態零後端）**、**Cloudflare Workers + Durable Objects（全球低延遲 WebSocket 房間）** 以及 **本機 Python 3 離線測試**！
+靈感源自 [AnonymXXX/m5-aquarium](https://github.com/AnonymXXX/m5-aquarium)，一套程式碼同時支援 **Cloudflare Workers + Durable Objects（全球低延遲 WebSocket 房間）**、**GitHub Pages（純靜態零後端 P2P）** 以及 **本機 Python 3 離線測試**！
 
-- **iPhone & Android 正式 HTTPS 陀螺儀**：部署到 GitHub Pages 或 Cloudflare Workers 後，直接擁有受信任 HTTPS 憑證，手機掃碼就能歪斜傾倒 3D 魚食（免裝 App、免自簽憑證警告）
+- **⚡ Cloudflare Workers 正式版（推薦，不懼防火牆）**：https://neon-aquarium.kantylee.workers.dev/
+- **🌐 GitHub Pages 純靜態 P2P 版**：https://kantylee.github.io/neon-aquarium/
+- **📱 直接開啟手機 3D 魚食罐**：https://neon-aquarium.kantylee.workers.dev/jar
+
+- **iPhone & Android 正式 HTTPS 陀螺儀**：直接擁有受信任 HTTPS 憑證，手機掃碼就能歪斜傾倒 3D 魚食（免裝 App、免自簽憑證警告）
 - **獨立房間碼＋多人同樂**：打開魚缸自動分配 4 碼房號（例如 `?room=K7M2`），朋友各自開網頁互不干擾；把手機連結丟進群組還能**多支手機同時狂倒魚食進同一缸**！
 - **單機也能馬上玩**：內建「側邊內嵌 3D 魚食罐」抽屜，打開頁面 3 秒內就能試玩
 
