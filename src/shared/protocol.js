@@ -1,5 +1,5 @@
 // 跨裝置極簡通訊協議 + 房間碼管理
-// 與 AnonymXXX/m5-aquarium 的 3-byte BLE 封包相容，並支援 GitHub Pages P2P 房間配對
+// 支援輕量 3-byte BLE 封包編碼與跨裝置房間配對
 
 export const MSG_TYPE = {
   FEED: 'feed',         // 手機 -> 魚缸：倒出飼料 { count, angleDeg, foodType }
@@ -54,8 +54,8 @@ export function tankPeerId(room) {
 }
 
 /**
- * 編碼成與 m5-aquarium 相容的 3-byte BLE 封包：[0x01, count, int8(angleDeg)]
- * 方便未來直接移植到 M5Stack CoreS3 / ESP32 NimBLE。
+ * 編碼成輕量 3-byte BLE 封包：[0x01, count, int8(angleDeg)]
+ * 方便未來直接移植到 藍牙低功耗（BLE）微型螢幕。
  */
 export function encodeBleFeedPacket(count, angleDeg) {
   const clampedCount = Math.max(0, Math.min(255, Math.round(count)));

@@ -8,6 +8,7 @@ const EXACT_MAP = {
   '互動魚缸 Aquarium': 'Interactive Aquarium',
   '3D 流光魚食罐 · 3D Food Jar': '3D Food Jar · Aquarium',
   '寬屏全景缸': 'Widescreen',
+  '迷你畫框 (4:3)': 'Mini Frame (4:3)',
   '分光稜鏡鏡像': 'Holo Mirror',
   '初始化中…': 'Connecting…',
   '單機模式（點水面即可餵食）': 'Solo Mode (Click water to feed)',

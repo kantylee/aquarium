@@ -1,6 +1,6 @@
 // 互動魚缸主入口：
 // 整合場景渲染、生態模擬、三環境自適應連線（Cloudflare WS / GitHub Pages P2P / 本機 SSE）、
-// 房間碼與 QR 配對、M5Stack 擬真框／稜鏡模式與內嵌 3D 罐
+// 房間碼與 QR 配對、迷你畫框／稜鏡模式與內嵌 3D 罐
 
 import { FOOD_TYPES, FOOD_TYPE_ORDER, TANK_CONFIG } from '../shared/config.js';
 import { initI18n } from '../shared/i18n.js';
@@ -55,7 +55,7 @@ const qrHint = document.getElementById('qr-hint');
 const btnCopyUrl = document.getElementById('btn-copy-url');
 const btnNewRoom = document.getElementById('btn-new-room');
 
-let viewMode = 'full'; // 'full' | 'm5' | 'holo'
+let viewMode = 'full'; // 'full' | 'mini' | 'holo'
 let foodTypeIdx = 0;
 let roomCode = getOrCreateRoomCode('tank');
 let localServerInfo = null;
@@ -149,7 +149,7 @@ link.on('presence', (p) => {
   }
 });
 
-// 切換畫面模式：寬屏 / M5Stack CoreS3 (320x240) / 分光稜鏡鏡像
+// 切換畫面模式：寬屏 / 迷你畫框 (320x240) / 分光稜鏡鏡像
 function setViewMode(mode) {
   viewMode = mode;
   stageEl.dataset.mode = mode;
@@ -157,7 +157,7 @@ function setViewMode(mode) {
     btn.classList.toggle('active', btn.dataset.viewMode === mode);
   });
   resizeCanvas();
-  if (mode === 'm5') showToast('📟 M5Stack CoreS3 320×240 擬真視角');
+  if (mode === 'mini') showToast('📟 迷你畫框 320×240 復古視角');
   else if (mode === 'holo') showToast('🔮 分光稜鏡模式（畫面已水平鏡像，純黑底）');
 }
 
@@ -513,10 +513,10 @@ let renderScale = 1;
 
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  if (viewMode === 'm5') {
-    canvas.width = TANK_CONFIG.m5Width;
-    canvas.height = TANK_CONFIG.m5Height;
-    renderScale = TANK_CONFIG.m5Width / TANK_CONFIG.refWidth;
+  if (viewMode === 'mini') {
+    canvas.width = TANK_CONFIG.miniWidth;
+    canvas.height = TANK_CONFIG.miniHeight;
+    renderScale = TANK_CONFIG.miniWidth / TANK_CONFIG.refWidth;
     scenery.resize(TANK_CONFIG.refWidth, TANK_CONFIG.refHeight);
   } else {
     const rect = canvas.getBoundingClientRect();

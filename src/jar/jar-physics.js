@@ -1,4 +1,4 @@
-// 魚食罐 2D 物理模擬（對齊 m5-aquarium 的輕量設計）
+// 魚食罐 2D 物理模擬（輕量 2D 顆粒物理設計）
 // 特色：瓶壁與瓶肩約束、傾斜自動翻蓋、瓶口限流（滿罐約 8 秒倒空）、立起自動補滿至 2/3
 
 import { JAR_CONFIG } from '../shared/config.js';
@@ -165,7 +165,7 @@ export class JarPhysics {
       this.pourAccumulator = 0;
     }
 
-    // 4. 立起來自動補滿（對齊 m5-aquarium 的「立起來自動裝滿」）
+    // 4. 立起來自動補滿（瓶身回正時自動補滿顆粒）
     if (absTilt <= JAR_CONFIG.refillDeg && list.length < this.fillCapacity) {
       this.refillAccumulator += JAR_CONFIG.refillRate * dt;
       while (this.refillAccumulator >= 1 && list.length < this.fillCapacity) {

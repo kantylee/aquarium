@@ -129,8 +129,8 @@ export const TANK_CONFIG = {
   sandBaseY: 432,
   maxSlots: 8,
   maxFood: 64,
-  m5Width: 320,
-  m5Height: 240,
+  miniWidth: 320,
+  miniHeight: 240,
 };
 
 export const JAR_CONFIG = {

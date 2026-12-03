@@ -1,6 +1,6 @@
 # 互動魚缸 Aquarium（跨屏互動網頁版）
 
-靈感源自 [AnonymXXX/m5-aquarium](https://github.com/AnonymXXX/m5-aquarium)，一套程式碼同時支援 **Cloudflare Workers + Durable Objects（全球低延遲 WebSocket 房間）**、**GitHub Pages（純靜態零後端 P2P）** 以及 **本機 Python 3 離線測試**！
+專為跨屏互動打造的網頁版生態魚缸，一套程式碼同時支援 **Cloudflare Workers + Durable Objects（全球低延遲 WebSocket 房間）**、**GitHub Pages（純靜態零後端 P2P）** 以及 **本機 Python 3 離線測試**！
 
 - **⚡ Cloudflare Workers 正式版（推薦，不懼防火牆）**：https://aquarium.kantylee.workers.dev/
 - **🌐 GitHub Pages 純靜態 P2P 版**：https://kantylee.github.io/aquarium/
@@ -53,7 +53,7 @@ python3 server.py
 ## 二、特色玩法
 
 - **11 種發光線稿海洋生物輪班登場**：神仙魚、小丑魚（守海葵）、微光河豚（敲玻璃會鼓成刺球！）、海龜（浮上水面換氣）、賽博鯊魚、流光金魚、深海燈籠魚、流光燈魚群、發光水母、海馬、沙地螃蟹（沙底撿漏）
-- **3 種魚缸視角**：`寬屏全景缸`、`M5 CoreS3 (320×240)` 擬真機身框、`分光稜鏡鏡像`（配 40mm 分光稜鏡做偽全息）
+- **3 種魚缸視角**：`寬屏全景缸`、`迷你畫框 (4:3)` 擬真機身框、`分光稜鏡鏡像`（配 40mm 分光稜鏡做偽全息）
 - **手機端 3 種互動道具 ＋ 雙向回饋**：
   - `🧪 魚食罐`：3 種飼料（黃金魚糧 / 發光藍藻 / 流光豐年蝦），傾斜開蓋限流傾倒、立起自動補滿
   - `🫧 敲玻璃`：在魚缸產生聲波震盪，嚇得河豚膨脹
