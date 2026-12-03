@@ -1,0 +1,391 @@
+// 霓虹魚缸主入口：
+// 整合場景渲染、生態模擬、三環境自適應連線（Cloudflare WS / GitHub Pages P2P / 本機 SSE）、
+// 房間碼與 QR 配對、M5Stack 擬真框／稜鏡模式與內嵌 3D 罐
+
+import { FOOD_TYPES, FOOD_TYPE_ORDER, TANK_CONFIG } from '../shared/config.js';
+import { AquariumLink } from '../shared/link.js';
+import {
+  MSG_TYPE,
+  angleToDropXNorm,
+  generateRoomCode,
+  getOrCreateRoomCode,
+} from '../shared/protocol.js';
+import { renderQRToCanvas } from '../shared/qrcode.js';
+import { TankAudio } from './audio.js';
+import { Ecosystem } from './ecosystem.js';
+import { FoodSystem } from './food.js';
+import { Scenery } from './scenery.js';
+
+const canvas = document.getElementById('tank-canvas');
+const ctx = canvas.getContext('2d');
+const stageEl = document.getElementById('tank-stage');
+const toastEl = document.getElementById('tank-toast');
+
+// HUD & 按鈕
+const roomPill = document.getElementById('room-pill');
+const statusDot = document.getElementById('conn-dot');
+const statusText = document.getElementById('conn-text');
+const statsLine = document.getElementById('stats-line');
+const modeButtons = document.querySelectorAll('[data-view-mode]');
+const btnSound = document.getElementById('btn-sound');
+const btnFoodType = document.getElementById('btn-food-type');
+const btnTapGlass = document.getElementById('btn-tap');
+const btnInlineJar = document.getElementById('btn-inline-jar');
+const btnQr = document.getElementById('btn-qr');
+const inlineDrawer = document.getElementById('inline-jar-drawer');
+const inlineIframe = document.getElementById('inline-jar-frame');
+const btnCloseDrawer = document.getElementById('btn-close-drawer');
+const qrModal = document.getElementById('qr-modal');
+const btnCloseQr = document.getElementById('btn-close-qr');
+const qrRoomCodeEl = document.getElementById('qr-room-code');
+const qrCanvas = document.getElementById('qr-canvas');
+const qrUrlText = document.getElementById('qr-url');
+const qrModeToggle = document.getElementById('qr-proto-toggle');
+const qrHint = document.getElementById('qr-hint');
+const btnCopyUrl = document.getElementById('btn-copy-url');
+const btnNewRoom = document.getElementById('btn-new-room');
+
+let viewMode = 'full'; // 'full' | 'm5' | 'holo'
+let foodTypeIdx = 0;
+let roomCode = getOrCreateRoomCode('tank');
+let localServerInfo = null;
+let qrUseHttps = true;
+let currentShareUrl = '';
+let toastTimer = null;
+
+function syncRoomUI() {
+  roomPill.textContent = `房號 ${roomCode}`;
+  qrRoomCodeEl.textContent = roomCode;
+}
+syncRoomUI();
+
+const audio = new TankAudio();
+const scenery = new Scenery();
+const foodSystem = new FoodSystem();
+const link = new AquariumLink('tank', { room: roomCode });
+
+const ecosystem = new Ecosystem(scenery, foodSystem, {
+  onFishAte(speciesName, foodType, totalEaten) {
+    audio.playEat(foodType);
+    link.send(MSG_TYPE.EATEN, { species: speciesName, foodType, totalEaten }, 'jar');
+  },
+  onSpook(speciesName) {
+    audio.playPuff();
+    showToast(`🐡 ${speciesName} 嚇到鼓起來了！`);
+    link.send(MSG_TYPE.SPOOK, { species: speciesName }, 'jar');
+  },
+});
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+// 接收手機 / 內嵌 3D 罐傳來的指令
+link.on(MSG_TYPE.FEED, (data) => {
+  const count = Math.max(1, Math.min(12, Number(data.count) || 1));
+  const angleDeg = Number(data.angleDeg) || 0;
+  const xNorm = data.xNorm != null ? Number(data.xNorm) : angleToDropXNorm(angleDeg);
+  const foodType = data.foodType || FOOD_TYPE_ORDER[foodTypeIdx];
+  const dropX = xNorm * TANK_CONFIG.refWidth;
+  foodSystem.spawn(dropX, count, foodType, scenery);
+  audio.playPlop();
+});
+
+link.on(MSG_TYPE.TAP, (data) => {
+  const x = (data.xNorm ?? 0.5) * TANK_CONFIG.refWidth;
+  const y = (data.yNorm ?? 0.5) * TANK_CONFIG.refHeight;
+  audio.playTap();
+  ecosystem.onGlassTap(x, y, data.strength ?? 1.0);
+});
+
+link.on(MSG_TYPE.LURE, (data) => {
+  scenery.setLure(Boolean(data.active), data.xNorm ?? 0.5, data.yNorm ?? 0.5);
+});
+
+link.on('presence', (p) => {
+  const viaTag = p.transport === 'cf-ws' ? 'Cloudflare WS' : (p.transport === 'p2p' ? 'P2P' : '區網');
+  if (p.remoteCount > 0) {
+    statusDot.className = 'dot online';
+    statusText.textContent = `手機魚食罐已連線 ×${p.remoteCount} (${viaTag})`;
+  } else if (p.hasLocalPeer) {
+    statusDot.className = 'dot local';
+    statusText.textContent = '3D 內嵌罐已連線';
+  } else if (p.wsConnected) {
+    statusDot.className = 'dot standby';
+    statusText.textContent = 'Cloudflare 房間就緒 · 掃碼即連';
+  } else if (p.p2pReady) {
+    statusDot.className = 'dot standby';
+    statusText.textContent = 'P2P 房間就緒 · 掃碼即連';
+  } else if (p.serverConnected) {
+    statusDot.className = 'dot standby';
+    statusText.textContent = '區網待命 · 掃碼即連';
+  } else {
+    statusDot.className = 'dot local';
+    statusText.textContent = '單機模式（點水面即可餵食）';
+  }
+});
+
+// 切換畫面模式：寬屏 / M5Stack CoreS3 (320x240) / 分光稜鏡鏡像
+function setViewMode(mode) {
+  viewMode = mode;
+  stageEl.dataset.mode = mode;
+  modeButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.viewMode === mode);
+  });
+  resizeCanvas();
+  if (mode === 'm5') showToast('📟 M5Stack CoreS3 320×240 擬真視角');
+  else if (mode === 'holo') showToast('🔮 分光稜鏡模式（畫面已水平鏡像，純黑底）');
+}
+
+modeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => setViewMode(btn.dataset.viewMode));
+});
+
+// 音效切換
+btnSound.addEventListener('click', () => {
+  const on = audio.toggle();
+  btnSound.textContent = on ? '🔊 音效：開' : '🔇 音效：關';
+  btnSound.classList.toggle('active', on);
+});
+
+// 切換本機點擊投餵的飼料種類
+btnFoodType.addEventListener('click', () => {
+  foodTypeIdx = (foodTypeIdx + 1) % FOOD_TYPE_ORDER.length;
+  const f = FOOD_TYPES[FOOD_TYPE_ORDER[foodTypeIdx]];
+  btnFoodType.textContent = `✨ ${f.name}`;
+  showToast(`已切換點選飼料：${f.name}`);
+});
+
+// 敲玻璃按鈕
+btnTapGlass.addEventListener('click', () => {
+  const x = TANK_CONFIG.refWidth * (0.3 + Math.random() * 0.4);
+  const y = TANK_CONFIG.refHeight * (0.35 + Math.random() * 0.3);
+  audio.playTap();
+  ecosystem.onGlassTap(x, y, 1.0);
+});
+
+// 內嵌 3D 魚食罐抽屜（無需手機也能直接歪 3D 罐倒食！）
+let drawerOpen = false;
+function toggleInlineDrawer(force) {
+  drawerOpen = force !== undefined ? force : !drawerOpen;
+  inlineDrawer.classList.toggle('open', drawerOpen);
+  btnInlineJar.classList.toggle('active', drawerOpen);
+  if (drawerOpen) {
+    const targetSrc = `./jar.html?embedded=1&room=${encodeURIComponent(roomCode)}`;
+    if (!inlineIframe.src || !inlineIframe.src.includes(`room=${roomCode}`)) {
+      inlineIframe.src = targetSrc;
+    }
+  }
+}
+btnInlineJar.addEventListener('click', () => toggleInlineDrawer());
+btnCloseDrawer.addEventListener('click', () => toggleInlineDrawer(false));
+
+// 計算手機掃碼 URL（自動區分公網 GitHub Pages / Cloudflare Workers vs 本機區網）
+function isLocalHostname(host) {
+  return host === 'localhost' || host === '127.0.0.1';
+}
+
+async function probeLocalServerInfo() {
+  if (!isLocalHostname(window.location.hostname)) return null;
+  try {
+    const res = await fetch('/api/info', { cache: 'no-store' });
+    if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
+      return await res.json();
+    }
+  } catch {}
+  return null;
+}
+
+function buildJarShareUrl() {
+  if (localServerInfo && localServerInfo.lanIp && isLocalHostname(window.location.hostname)) {
+    const useHttps = qrUseHttps && localServerInfo.httpsEnabled && localServerInfo.httpsPort;
+    const proto = useHttps ? 'https' : 'http';
+    const port = useHttps ? localServerInfo.httpsPort : localServerInfo.httpPort;
+    return `${proto}://${localServerInfo.lanIp}:${port}/jar.html?room=${encodeURIComponent(roomCode)}`;
+  }
+
+  // GitHub Pages / Cloudflare Workers / 任意公網網址（自動保留子路徑，例如 /neon-aquarium/）
+  const url = new URL('./jar.html', window.location.href);
+  url.search = `?room=${encodeURIComponent(roomCode)}`;
+  return url.href;
+}
+
+function updateQrModal() {
+  currentShareUrl = buildJarShareUrl();
+  qrUrlText.textContent = currentShareUrl;
+
+  if (localServerInfo && isLocalHostname(window.location.hostname)) {
+    const useHttps = qrUseHttps && localServerInfo.httpsEnabled && localServerInfo.httpsPort;
+    qrHint.innerHTML = useHttps
+      ? '🏠 <strong>本機區網 HTTPS</strong>：確保手機與電腦連同一 Wi-Fi；首次開啟點「進階 → 繼續前往」即可用陀螺儀。'
+      : '⚡ <strong>本機區網 HTTP</strong>：免憑證確認，支援手指拖曳傾斜倒食。';
+    qrModeToggle.textContent = useHttps ? '切換 HTTP（免憑證）' : '切換 HTTPS（開陀螺儀）';
+    qrModeToggle.style.display = localServerInfo.httpsEnabled ? '' : 'none';
+  } else if (link.transport === 'cf-ws') {
+    qrHint.innerHTML = '⚡ <strong>Cloudflare Workers 全球即時連線</strong>：正式 HTTPS（iPhone / Android 免設定直接用陀螺儀），任何網路的朋友都能掃碼一起餵這缸！';
+    qrModeToggle.style.display = 'none';
+  } else {
+    qrHint.innerHTML = '🌐 <strong>GitHub Pages 零伺服器 P2P 模式</strong>：正式 HTTPS（iPhone / Android 免憑證警告直接用陀螺儀），不同 Wi-Fi 的朋友也能掃碼一起餵這缸！';
+    qrModeToggle.style.display = 'none';
+  }
+
+  try {
+    renderQRToCanvas(qrCanvas, currentShareUrl, { dark: '#041019', light: '#e9fbff', pixelSize: 210 });
+  } catch (err) {
+    console.error('QR render failed:', err);
+  }
+}
+
+async function openQrModal() {
+  localServerInfo = await probeLocalServerInfo();
+  qrUseHttps = Boolean(localServerInfo?.httpsEnabled);
+  updateQrModal();
+  qrModal.classList.add('open');
+}
+
+btnQr.addEventListener('click', openQrModal);
+
+// 點頂部房號膠囊：直接複製分享連結給朋友
+roomPill.addEventListener('click', async () => {
+  localServerInfo = await probeLocalServerInfo();
+  const url = buildJarShareUrl();
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast(`📋 已複製房號 ${roomCode} 手機連結！傳給朋友就能一起餵魚`);
+  } catch {
+    openQrModal();
+  }
+});
+
+btnCopyUrl.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(currentShareUrl);
+    showToast('📋 已複製手機連結！直接貼給朋友打開即可');
+  } catch {
+    showToast('請長按上方網址手動複製');
+  }
+});
+
+btnNewRoom.addEventListener('click', () => {
+  roomCode = generateRoomCode(4);
+  try {
+    sessionStorage.setItem('neon-aquarium-room', roomCode);
+    const url = new URL(window.location.href);
+    url.searchParams.set('room', roomCode);
+    window.history.replaceState({}, '', url.toString());
+  } catch {}
+  syncRoomUI();
+  link.setRoom(roomCode);
+  if (drawerOpen) {
+    inlineIframe.src = `./jar.html?embedded=1&room=${encodeURIComponent(roomCode)}`;
+  }
+  updateQrModal();
+  showToast(`🎲 已切換到新房間：${roomCode}`);
+});
+
+qrModeToggle.addEventListener('click', () => {
+  qrUseHttps = !qrUseHttps;
+  updateQrModal();
+});
+
+btnCloseQr.addEventListener('click', () => qrModal.classList.remove('open'));
+qrModal.addEventListener('click', (e) => {
+  if (e.target === qrModal) qrModal.classList.remove('open');
+});
+
+// 滑鼠／觸控直接跟魚缸互動：單擊撒飼料，右鍵或 Shift 敲玻璃
+function getRefCoords(ev) {
+  const rect = canvas.getBoundingClientRect();
+  let nx = (ev.clientX - rect.left) / rect.width;
+  const ny = (ev.clientY - rect.top) / rect.height;
+  if (viewMode === 'holo') nx = 1 - nx;
+  return {
+    x: nx * TANK_CONFIG.refWidth,
+    y: ny * TANK_CONFIG.refHeight,
+  };
+}
+
+canvas.addEventListener('pointerdown', (ev) => {
+  const { x, y } = getRefCoords(ev);
+  if (ev.button === 2 || ev.shiftKey) {
+    audio.playTap();
+    ecosystem.onGlassTap(x, y, 1.0);
+  } else {
+    const foodType = FOOD_TYPE_ORDER[foodTypeIdx];
+    foodSystem.spawn(x, 3, foodType, scenery);
+    audio.playPlop();
+  }
+});
+
+canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (viewMode === 'm5') {
+    canvas.width = TANK_CONFIG.m5Width;
+    canvas.height = TANK_CONFIG.m5Height;
+  } else {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(320, Math.round(rect.width * dpr));
+    const h = Math.max(240, Math.round(rect.height * dpr));
+    canvas.width = w;
+    canvas.height = h;
+  }
+}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let lastTime = performance.now();
+let fpsAcc = 0;
+let fpsFrames = 0;
+let currentFps = 60;
+let statTimer = 0;
+
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  const timeSec = now / 1000;
+
+  fpsAcc += dt;
+  fpsFrames++;
+  if (fpsAcc >= 0.5) {
+    currentFps = Math.round(fpsFrames / fpsAcc);
+    fpsAcc = 0;
+    fpsFrames = 0;
+  }
+
+  scenery.update(dt, timeSec);
+  foodSystem.update(dt, scenery);
+  ecosystem.update(dt, timeSec);
+
+  ctx.save();
+  const sx = canvas.width / TANK_CONFIG.refWidth;
+  const sy = canvas.height / TANK_CONFIG.refHeight;
+  if (viewMode === 'holo') {
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-sx, sy);
+  } else {
+    ctx.scale(sx, sy);
+  }
+
+  scenery.drawBack(ctx, timeSec, viewMode === 'holo');
+  foodSystem.draw(ctx, timeSec);
+  ecosystem.draw(ctx, timeSec);
+  scenery.drawFront(ctx, timeSec);
+  ctx.restore();
+
+  statTimer += dt;
+  if (statTimer >= 0.4) {
+    statTimer = 0;
+    const st = ecosystem.getStats();
+    statsLine.textContent = `${currentFps} FPS · 生物 ${st.creatures} · 吃飽 ${st.fullCount} · 飼料 ${st.foodCount} · 累計進食 ${st.totalEaten}`;
+  }
+
+  requestAnimationFrame(tick);
+}
+
+requestAnimationFrame(tick);

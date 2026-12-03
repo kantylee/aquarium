@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>霓虹魚缸 Neon Aquarium</title>
+  <link rel="stylesheet" href="./styles/tank.css" />
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部極簡狀態列 -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-title">NEON AQUARIUM</span>
+        <button id="room-pill" class="room-pill" title="點擊複製手機餵食連結">房號 ----</button>
+        <span class="conn-badge">
+          <span id="conn-dot" class="dot standby"></span>
+          <span id="conn-text">初始化中…</span>
+        </span>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="顯示模式">
+        <button class="chip active" data-view-mode="full">寬屏霓虹缸</button>
+        <button class="chip" data-view-mode="m5">M5 CoreS3 (320×240)</button>
+        <button class="chip" data-view-mode="holo">分光稜鏡鏡像</button>
+      </div>
+    </header>
+
+    <!-- 魚缸主舞台 -->
+    <main id="tank-stage" class="tank-stage" data-mode="full">
+      <div class="m5-bezel">
+        <div class="m5-screen-wrap">
+          <canvas id="tank-canvas"></canvas>
+        </div>
+        <div class="m5-chin">
+          <span class="m5-brand">M5STACK · CoreS3 SIM</span>
+          <span class="m5-leds"><i></i><i></i><i></i></span>
+        </div>
+      </div>
+
+      <div id="tank-toast" class="toast"></div>
+    </main>
+
+    <!-- 底部控制列 -->
+    <footer class="hud-bottom">
+      <div class="controls-left">
+        <button id="btn-inline-jar" class="action-btn primary">🧪 內嵌 3D 魚食罐</button>
+        <button id="btn-qr" class="action-btn accent">📱 手機掃碼／邀朋友餵魚</button>
+        <button id="btn-food-type" class="action-btn">✨ 黃金魚糧</button>
+        <button id="btn-tap" class="action-btn">🫧 敲玻璃</button>
+        <button id="btn-sound" class="action-btn">🔇 音效：關</button>
+      </div>
+      <div class="controls-right">
+        <span id="stats-line" class="stats-line">60 FPS · 準備就緒</span>
+        <span class="tip-inline">左鍵點水面撒飼料 · 右鍵 / Shift 敲缸</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 側邊內嵌 3D 魚食罐抽屜（無需手機也能立刻試玩！） -->
+  <aside id="inline-jar-drawer" class="jar-drawer" aria-label="內嵌 3D 魚食罐">
+    <div class="drawer-header">
+      <span>🧪 3D 魚食罐（拖曳或拉滑桿傾倒）</span>
+      <button id="btn-close-drawer" class="icon-btn" title="關閉">✕</button>
+    </div>
+    <iframe id="inline-jar-frame" title="3D Food Jar"></iframe>
+  </aside>
+
+  <!-- 手機連線 / 邀請朋友 QR Code 彈窗 -->
+  <div id="qr-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📱 掃碼連線 · 房號 <span id="qr-room-code">----</span></h2>
+        <button id="btn-close-qr" class="icon-btn" title="關閉">✕</button>
+      </div>
+      <p class="modal-sub">用手機掃描 QR Code（或把連結傳給朋友），就能多支手機一起歪斜倒魚食進這缸！</p>
+      <div class="qr-box">
+        <canvas id="qr-canvas"></canvas>
+      </div>
+      <code id="qr-url" class="qr-url">載入中…</code>
+      <p id="qr-hint" class="qr-hint"></p>
+      <div class="modal-actions">
+        <button id="btn-copy-url" class="action-btn primary">📋 複製手機連結</button>
+        <button id="btn-new-room" class="action-btn">🎲 換新房號</button>
+        <button id="qr-proto-toggle" class="action-btn" style="display:none">切換連線模式</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/tank/main.js"></script>
+</body>
+</html>

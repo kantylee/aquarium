@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D 霓虹魚食罐 · Neon Food Jar</title>
+  <link rel="stylesheet" href="./styles/jar.css" />
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Three.js 3D 霓虹玻璃罐全屏舞台 -->
+  <div id="jar-stage" class="jar-stage"></div>
+
+  <!-- 頂部狀態與陀螺儀啟動 -->
+  <header class="top-bar">
+    <div class="meter-group">
+      <div class="fill-track" title="飼料存量">
+        <div id="fill-bar" class="fill-bar"></div>
+      </div>
+      <span id="angle-readout" class="angle-readout">0°</span>
+    </div>
+    <button id="btn-sensor" class="sensor-btn">🧭 啟用陀螺儀</button>
+  </header>
+
+  <!-- 若直接開啟 jar.html 沒有帶房號，提供快速輸入房號條 -->
+  <div id="room-join-bar" class="room-join-bar">
+    <input id="room-input" type="text" maxlength="8" placeholder="輸入魚缸 4 碼房號" autocomplete="off" />
+    <button id="btn-join-room" class="join-btn">連線</button>
+    <a class="tank-link" href="./index.html">開魚缸 →</a>
+  </div>
+
+  <!-- 雙向吃食回饋氣泡 -->
+  <div id="feedback-pill" class="feedback-pill"></div>
+
+  <!-- 敲玻璃專用覆蓋層 -->
+  <div id="tap-overlay" class="tool-overlay">
+    <button id="btn-big-tap" class="big-tap-btn">
+      <span class="big-tap-icon">🫧</span>
+      <span>點一下敲魚缸玻璃</span>
+      <small>河豚會被嚇到鼓成霓虹刺球！</small>
+    </button>
+  </div>
+
+  <!-- 逗魚光點專用觸控板 -->
+  <div id="lure-pad" class="tool-overlay lure-pad">
+    <div class="lure-guide">✨ 在此處滑動手指<br><small>魚群會追著你的霓虹光球游！</small></div>
+    <div id="lure-dot" class="lure-dot"></div>
+  </div>
+
+  <!-- 底部道具與飼料控制列 -->
+  <footer class="controls-dock">
+    <div id="sensor-hint" class="sensor-hint">歪斜手機或左右拖曳罐子即可倒魚食（立起自動補滿）</div>
+
+    <!-- 桌面/單手快速傾斜滑桿 -->
+    <div class="slider-row">
+      <span>◀ 左倒</span>
+      <input id="tilt-slider" type="range" min="-105" max="105" value="0" step="1" aria-label="傾斜角度" />
+      <span>右倒 ▶</span>
+    </div>
+
+    <!-- 飼料種類切換 -->
+    <div class="pill-row">
+      <button class="pill active" data-food="pellet">🟡 黃金魚糧</button>
+      <button class="pill" data-food="algae">🟢 發光藍藻</button>
+      <button class="pill" data-food="shrimp">🩷 霓虹豐年蝦</button>
+    </div>
+
+    <!-- 三大互動道具切換 -->
+    <div class="pill-row tool-row">
+      <button class="tool-btn active" data-tool="jar">🧪 魚食罐</button>
+      <button class="tool-btn" data-tool="tap">🫧 敲玻璃</button>
+      <button class="tool-btn" data-tool="lure">✨ 逗魚光點</button>
+    </div>
+  </footer>
+
+  <script type="module" src="./src/jar/main.js"></script>
+</body>
+</html>
