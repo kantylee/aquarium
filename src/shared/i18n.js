@@ -3,6 +3,7 @@
 const STORAGE_KEY = 'pet-ecosystem-lang';
 const origTextMap = new WeakMap();
 const origAttrMap = new WeakMap();
+const appliedTextMap = new WeakMap();
 
 const EXACT_MAP = {
   '互動魚缸 Aquarium': 'Interactive Aquarium',
@@ -107,6 +108,15 @@ const EXACT_MAP = {
   '點擊複製手機餵食連結': 'Click to copy phone link',
   '飼料存量': 'Food level',
   '傾斜角度': 'Tilt angle',
+  '開啟時魚群會定時輪班進出；關閉時鎖定你挑選的陣容': 'Auto-rotate fish when On; lock lineup when Off',
+  'Cloudflare Workers 全球即時連線': 'Cloudflare Workers Live Relay',
+  'GitHub Pages 零伺服器 P2P 模式': 'GitHub Pages Static P2P',
+  '本機區網 HTTPS': 'Local LAN HTTPS',
+  '本機區網 HTTP': 'Local LAN HTTP',
+  '：正式 HTTPS（iPhone / Android 免設定直接用陀螺儀），任何網路的朋友都能掃碼一起餵這缸！': ': Trusted HTTPS (instant gyro on iPhone & Android) — friends on any network can scan and feed together!',
+  '：正式 HTTPS（iPhone / Android 免憑證警告直接用陀螺儀），不同 Wi-Fi 的朋友也能掃碼一起餵這缸！': ': Trusted HTTPS (instant gyro on iPhone & Android) — friends on different networks can scan and feed together!',
+  '：確保手機與電腦連同一 Wi-Fi；首次開啟點「進階 → 繼續前往」即可用陀螺儀。': ': Connect phone & PC to same Wi-Fi; tap Advanced → Proceed on first open to enable gyro.',
+  '：免憑證確認，支援手指拖曳傾斜倒食。': ': No cert prompt; supports touch-drag pouring.',
 };
 
 const PHRASE_RULES = [
@@ -226,7 +236,10 @@ function applyNode(node) {
     if (!origTextMap.has(node)) origTextMap.set(node, val);
     const base = origTextMap.get(node);
     const target = currentLang === 'en' ? translateText(base) : base;
-    if (node.nodeValue !== target) node.nodeValue = target;
+    if (node.nodeValue !== target) {
+      node.nodeValue = target;
+      appliedTextMap.set(node, target);
+    }
   } else if (node.nodeType === 1) {
     for (const attr of ['placeholder', 'title']) {
       if (node.hasAttribute(attr)) {
@@ -253,6 +266,8 @@ function applyAll() {
     const btn = document.getElementById('btn-lang');
     if (btn) btn.textContent = currentLang === 'zh' ? '🌐 EN' : '🌐 中文';
   } finally {
+    // 清除本次翻譯自己觸發的 Mutation 記錄，避免異步回呼覆寫原本的中文快取！
+    if (observer) observer.takeRecords();
     isApplying = false;
   }
 }
@@ -291,19 +306,25 @@ export function initI18n() {
         for (const m of mutations) {
           if (m.type === 'characterData') {
             if (!isInsideSkipped(m.target)) {
-              origTextMap.set(m.target, m.target.nodeValue);
+              const cur = m.target.nodeValue;
+              // 忽略由本模組寫入的翻譯字串，只在應用程式寫入新中文時更新原文快取
+              if (appliedTextMap.get(m.target) === cur) continue;
+              origTextMap.set(m.target, cur);
               if (currentLang === 'en') applyNode(m.target);
             }
           } else if (m.type === 'childList') {
             for (const n of m.addedNodes) {
               if (!isInsideSkipped(n)) {
-                if (n.nodeType === 3) origTextMap.set(n, n.nodeValue);
+                if (n.nodeType === 3) {
+                  if (appliedTextMap.get(n) !== n.nodeValue) origTextMap.set(n, n.nodeValue);
+                }
                 if (currentLang === 'en') applyNode(n);
               }
             }
           }
         }
       } finally {
+        observer.takeRecords();
         isApplying = false;
       }
     });
