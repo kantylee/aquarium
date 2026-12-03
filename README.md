@@ -19,7 +19,7 @@
 1. 在 GitHub 建立一個公開 Repository（例如 `aquarium`）
 2. 在本機專案目錄執行：
    ```bash
-   cd /Users/kantylee/Documents/Github/aquarium
+   cd aquarium
    git remote add origin https://github.com/<你的帳號>/aquarium.git
    git push -u origin main
    ```
@@ -42,7 +42,7 @@
 ### 方式 C：本機開發測試（免網路、Python 3 內建即可）
 
 ```bash
-cd /Users/kantylee/Documents/Github/aquarium
+cd aquarium
 python3 server.py
 ```
 
