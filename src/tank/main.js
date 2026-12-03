@@ -97,14 +97,14 @@ link.on(MSG_TYPE.FEED, (data) => {
   const angleDeg = Number(data.angleDeg) || 0;
   const xNorm = data.xNorm != null ? Number(data.xNorm) : angleToDropXNorm(angleDeg);
   const foodType = data.foodType || FOOD_TYPE_ORDER[foodTypeIdx];
-  const dropX = xNorm * TANK_CONFIG.refWidth;
+  const dropX = xNorm * scenery.w;
   foodSystem.spawn(dropX, count, foodType, scenery);
   audio.playPlop();
 });
 
 link.on(MSG_TYPE.TAP, (data) => {
-  const x = (data.xNorm ?? 0.5) * TANK_CONFIG.refWidth;
-  const y = (data.yNorm ?? 0.5) * TANK_CONFIG.refHeight;
+  const x = (data.xNorm ?? 0.5) * scenery.w;
+  const y = (data.yNorm ?? 0.5) * scenery.h;
   audio.playTap();
   ecosystem.onGlassTap(x, y, data.strength ?? 1.0);
 });
@@ -169,8 +169,8 @@ btnFoodType.addEventListener('click', () => {
 
 // 敲玻璃按鈕
 btnTapGlass.addEventListener('click', () => {
-  const x = TANK_CONFIG.refWidth * (0.3 + Math.random() * 0.4);
-  const y = TANK_CONFIG.refHeight * (0.35 + Math.random() * 0.3);
+  const x = scenery.w * (0.3 + Math.random() * 0.4);
+  const y = scenery.h * (0.35 + Math.random() * 0.3);
   audio.playTap();
   ecosystem.onGlassTap(x, y, 1.0);
 });
@@ -467,8 +467,8 @@ function getRefCoords(ev) {
   const ny = (ev.clientY - rect.top) / rect.height;
   if (viewMode === 'holo') nx = 1 - nx;
   return {
-    x: nx * TANK_CONFIG.refWidth,
-    y: ny * TANK_CONFIG.refHeight,
+    x: nx * scenery.w,
+    y: ny * scenery.h,
   };
 }
 
@@ -486,17 +486,27 @@ canvas.addEventListener('pointerdown', (ev) => {
 
 canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
+// 1:1 等比例縮放（寬屏直接展開更寬的全景水域，絕不拉扁變形！）
+let renderScale = 1;
+
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (viewMode === 'm5') {
     canvas.width = TANK_CONFIG.m5Width;
     canvas.height = TANK_CONFIG.m5Height;
+    renderScale = TANK_CONFIG.m5Width / TANK_CONFIG.refWidth;
+    scenery.resize(TANK_CONFIG.refWidth, TANK_CONFIG.refHeight);
   } else {
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(320, Math.round(rect.width * dpr));
     const h = Math.max(240, Math.round(rect.height * dpr));
     canvas.width = w;
     canvas.height = h;
+    // 以等比例 scale 對應高度（窄直螢幕時保護最小寬度 460），魚永遠保持 1:1 原比例
+    renderScale = Math.min(h / TANK_CONFIG.refHeight, w / 460);
+    const worldW = w / renderScale;
+    const worldH = h / renderScale;
+    scenery.resize(worldW, worldH);
   }
 }
 
@@ -527,13 +537,11 @@ function tick(now) {
   ecosystem.update(dt, timeSec);
 
   ctx.save();
-  const sx = canvas.width / TANK_CONFIG.refWidth;
-  const sy = canvas.height / TANK_CONFIG.refHeight;
   if (viewMode === 'holo') {
     ctx.translate(canvas.width, 0);
-    ctx.scale(-sx, sy);
+    ctx.scale(-renderScale, renderScale);
   } else {
-    ctx.scale(sx, sy);
+    ctx.scale(renderScale, renderScale);
   }
 
   scenery.drawBack(ctx, timeSec, viewMode === 'holo');

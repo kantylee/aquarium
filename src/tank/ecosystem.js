@@ -68,7 +68,7 @@ export class Ecosystem {
     if (!target) return false;
     target.leaving = true;
     target.manualLeave = true;
-    target.leaveDir = target.x > TANK_CONFIG.refWidth * 0.5 ? 1 : -1;
+    target.leaveDir = target.x > this.scenery.w * 0.5 ? 1 : -1;
     return true;
   }
 
@@ -77,7 +77,7 @@ export class Ecosystem {
     for (const c of this.creatures) {
       c.leaving = true;
       c.manualLeave = true;
-      c.leaveDir = c.x > TANK_CONFIG.refWidth * 0.5 ? 1 : -1;
+      c.leaveDir = c.x > this.scenery.w * 0.5 ? 1 : -1;
     }
     this.autoRotate = !lockCustom;
     this.enabledSpecies = new Set(lockCustom ? speciesIds : SPECIES.map((s) => s.id));
@@ -108,14 +108,14 @@ export class Ecosystem {
     const spec = SPECIES.find((s) => s.id === id);
     if (!spec) return null;
 
-    const w = TANK_CONFIG.refWidth;
+    const w = this.scenery.w;
     const waterTop = TANK_CONFIG.waterSurfaceY + 26;
-    const waterBot = TANK_CONFIG.sandBaseY - 26;
-    const span = waterBot - waterTop;
+    const waterBot = this.scenery.h - 74;
+    const span = Math.max(120, waterBot - waterTop);
 
     const fromLeft = Math.random() < 0.5;
     let x = insideTank
-      ? 70 + Math.random() * (w - 140)
+      ? 70 + Math.random() * Math.max(120, w - 140)
       : (fromLeft ? -spec.radius - 28 : w + spec.radius + 28);
     let y = waterTop + (spec.layer[0] + Math.random() * (spec.layer[1] - spec.layer[0])) * span;
 
@@ -124,7 +124,7 @@ export class Ecosystem {
     } else if (spec.habit === 'anemone' && insideTank) {
       x = this.scenery.anemone.x + (Math.random() - 0.5) * 90;
     } else if (spec.habit === 'seahorse' && insideTank) {
-      x = 95 + (Math.random() - 0.5) * 40;
+      x = w * 0.14 + (Math.random() - 0.5) * 40;
     }
 
     const dir = insideTank ? (Math.random() < 0.5 ? 1 : -1) : (fromLeft ? 1 : -1);
@@ -215,10 +215,10 @@ export class Ecosystem {
   }
 
   update(dt, time) {
-    const w = TANK_CONFIG.refWidth;
+    const w = this.scenery.w;
     const waterTop = TANK_CONFIG.waterSurfaceY + 22;
-    const waterBot = TANK_CONFIG.sandBaseY - 22;
-    const span = waterBot - waterTop;
+    const waterBot = this.scenery.h - 70;
+    const span = Math.max(120, waterBot - waterTop);
 
     // 定期補位輪換生物
     this.spawnTimer -= dt;
@@ -371,14 +371,14 @@ export class Ecosystem {
           c.retargetTimer -= dt;
           if (c.retargetTimer <= 0 || Math.hypot(c.targetX - c.x, c.targetY - c.y) < 28) {
             if (s.habit === 'anemone') {
-              c.targetX = this.scenery.anemone.x + (Math.random() - 0.5) * 145;
+              c.targetX = this.scenery.anemone.x + (Math.random() - 0.5) * 165;
             } else if (s.habit === 'kelp' || s.habit === 'seahorse') {
-              const anchor = Math.random() < 0.5 ? 105 : 535;
-              c.targetX = anchor + (Math.random() - 0.5) * 110;
+              const anchor = Math.random() < 0.5 ? w * 0.14 : w * 0.85;
+              c.targetX = anchor + (Math.random() - 0.5) * 120;
             } else if (s.habit === 'cruiser') {
-              c.targetX = c.x > w * 0.5 ? 75 : w - 75;
+              c.targetX = c.x > w * 0.5 ? Math.max(75, w * 0.1) : w - Math.max(75, w * 0.1);
             } else {
-              c.targetX = 55 + Math.random() * (w - 110);
+              c.targetX = 55 + Math.random() * Math.max(120, w - 110);
             }
             c.targetX = Math.max(45, Math.min(w - 45, c.targetX));
             c.targetY = waterTop + (s.layer[0] + Math.random() * (s.layer[1] - s.layer[0])) * span;

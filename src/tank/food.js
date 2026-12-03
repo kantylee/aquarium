@@ -12,13 +12,14 @@ export class FoodSystem {
   spawn(x, count = 1, foodTypeId = 'pellet', scenery = null) {
     const type = FOOD_TYPES[foodTypeId] || FOOD_TYPES.pellet;
     const [minLife, maxLife] = type.lifetime;
+    const worldW = scenery ? scenery.w : TANK_CONFIG.refWidth;
 
     for (let i = 0; i < count; i++) {
       if (this.items.length >= TANK_CONFIG.maxFood) {
         this.items.shift();
       }
       const jitterX = (Math.random() - 0.5) * 28;
-      const fx = Math.max(24, Math.min(TANK_CONFIG.refWidth - 24, x + jitterX));
+      const fx = Math.max(24, Math.min(worldW - 24, x + jitterX));
       const fy = TANK_CONFIG.waterSurfaceY + 2 + Math.random() * 8;
       this.items.push({
         x: fx,
@@ -69,7 +70,7 @@ export class FoodSystem {
         const wobble = Math.sin(f.age * 3.8 + f.phase) * 12;
         f.x += (f.vx + wobble) * dt;
         f.y += f.vy * dt;
-        f.x = Math.max(16, Math.min(TANK_CONFIG.refWidth - 16, f.x));
+        f.x = Math.max(16, Math.min(scenery.w - 16, f.x));
         if (f.y >= floorY) {
           f.y = floorY;
           f.onSand = true;

@@ -12,29 +12,50 @@ export class Scenery {
     this.bubbles = [];
     this.lure = { active: false, x: this.w * 0.5, y: this.h * 0.45, trail: [] };
 
-    // 水草群位置（供神仙魚與海馬棲息參考）
-    this.kelpClusters = [
-      { x: 78,  stalks: 4, height: 155, palette: NEON_PALETTE.lime },
-      { x: 122, stalks: 3, height: 118, palette: NEON_PALETTE.teal },
-      { x: 525, stalks: 4, height: 165, palette: NEON_PALETTE.lime },
-      { x: 568, stalks: 3, height: 128, palette: NEON_PALETTE.teal },
-    ];
-
-    // 海葵位置（小丑魚的家）
+    // 水草群與海葵（會隨畫面寬度等比例佈局，寬屏自動展開不拉扁）
+    this.kelpClusters = [];
     this.anemone = {
       x: 248,
       tentacles: 13,
       palette: NEON_PALETTE.magenta,
     };
+    this._rebuildDecor();
 
     // 預設初始化少量上升氣泡
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 16; i++) {
       this.bubbles.push(this._makeBubble(Math.random() * this.h));
     }
   }
 
+  _rebuildDecor() {
+    const w = this.w;
+    const clusters = [
+      { x: w * 0.10, stalks: 4, height: 155, palette: NEON_PALETTE.lime },
+      { x: w * 0.17, stalks: 3, height: 118, palette: NEON_PALETTE.teal },
+      { x: w * 0.82, stalks: 4, height: 165, palette: NEON_PALETTE.lime },
+      { x: w * 0.89, stalks: 3, height: 128, palette: NEON_PALETTE.teal },
+    ];
+    // 寬屏時在中右側多補一叢水草，讓全景畫面更豐滿自然
+    if (w >= 780) {
+      clusters.push({ x: w * 0.62, stalks: 3, height: 132, palette: NEON_PALETTE.teal });
+    }
+    this.kelpClusters = clusters;
+    this.anemone.x = w * 0.38;
+  }
+
+  resize(worldW, worldH) {
+    const prevW = this.w || TANK_CONFIG.refWidth;
+    this.w = Math.max(360, worldW);
+    this.h = Math.max(320, worldH);
+    this._rebuildDecor();
+    const ratio = this.w / prevW;
+    for (const b of this.bubbles) {
+      b.x = Math.max(24, Math.min(this.w - 24, b.x * ratio));
+    }
+  }
+
   getSandY(x) {
-    const base = TANK_CONFIG.sandBaseY;
+    const base = this.h - 48;
     return base + Math.sin(x * 0.011) * 10 + Math.cos(x * 0.025 + 1.2) * 5;
   }
 
@@ -84,7 +105,7 @@ export class Scenery {
     this.lure.active = !!active;
     if (active) {
       this.lure.x = Math.max(24, Math.min(this.w - 24, xNorm * this.w));
-      this.lure.y = Math.max(TANK_CONFIG.waterSurfaceY + 14, Math.min(TANK_CONFIG.sandBaseY - 24, yNorm * this.h));
+      this.lure.y = Math.max(TANK_CONFIG.waterSurfaceY + 14, Math.min(this.h - 72, yNorm * this.h));
     }
   }
 
