@@ -13,6 +13,7 @@ import {
 import { renderQRToCanvas } from '../shared/qrcode.js';
 import { TankAudio } from './audio.js';
 import { Ecosystem } from './ecosystem.js';
+import { SPECIES } from './fish-species.js';
 import { FoodSystem } from './food.js';
 import { Scenery } from './scenery.js';
 
@@ -32,6 +33,13 @@ const btnFoodType = document.getElementById('btn-food-type');
 const btnTapGlass = document.getElementById('btn-tap');
 const btnInlineJar = document.getElementById('btn-inline-jar');
 const btnQr = document.getElementById('btn-qr');
+const btnSpecies = document.getElementById('btn-species');
+const speciesPanel = document.getElementById('species-panel');
+const btnCloseSpecies = document.getElementById('btn-close-species');
+const speciesListEl = document.getElementById('species-list');
+const btnAutoRotate = document.getElementById('btn-auto-rotate');
+const btnRandomTank = document.getElementById('btn-random-tank');
+const presetButtons = document.querySelectorAll('[data-preset]');
 const inlineDrawer = document.getElementById('inline-jar-drawer');
 const inlineIframe = document.getElementById('inline-jar-frame');
 const btnCloseDrawer = document.getElementById('btn-close-drawer');
@@ -182,6 +190,162 @@ function toggleInlineDrawer(force) {
 }
 btnInlineJar.addEventListener('click', () => toggleInlineDrawer());
 btnCloseDrawer.addEventListener('click', () => toggleInlineDrawer(false));
+
+// ---------- 魚種選擇與主題預設控制台 ----------
+const SPECIES_PRESETS = {
+  reef: {
+    label: '🌊 珊瑚礁精選',
+    ids: ['angelfish', 'clownfish', 'puffer', 'turtle', 'seahorse', 'crab'],
+  },
+  deep: {
+    label: '🦈 深海巨獸館',
+    ids: ['shark', 'angler', 'jellyfish', 'jellyfish', 'tetras'],
+  },
+  puffer: {
+    label: '🐡 河豚派對（敲玻璃超好笑！）',
+    ids: ['puffer', 'puffer', 'puffer', 'puffer', 'puffer', 'crab'],
+  },
+  all: {
+    label: '✨ 全明星大集合',
+    ids: SPECIES.map((s) => s.id),
+  },
+};
+
+const speciesRowRefs = new Map();
+let speciesPanelOpen = false;
+
+function buildSpeciesPanel() {
+  speciesListEl.innerHTML = '';
+  speciesRowRefs.clear();
+
+  for (const s of SPECIES) {
+    const row = document.createElement('div');
+    row.className = 'species-row';
+
+    const meta = document.createElement('div');
+    meta.className = 'species-meta';
+
+    const swatch = document.createElement('span');
+    swatch.className = 'species-swatch';
+    swatch.style.background = s.palette.core;
+    swatch.style.boxShadow = `0 0 8px ${s.palette.core}`;
+
+    const name = document.createElement('span');
+    name.className = 'species-name';
+    name.textContent = s.name;
+
+    if (s.slots > 1 || s.kind === 'visitor') {
+      const tag = document.createElement('span');
+      tag.className = 'species-tag';
+      tag.textContent = s.slots > 1 ? '大型' : '訪客';
+      name.appendChild(tag);
+    }
+
+    meta.append(swatch, name);
+
+    const stepper = document.createElement('div');
+    stepper.className = 'species-stepper';
+
+    const btnMinus = document.createElement('button');
+    btnMinus.className = 'step-btn';
+    btnMinus.textContent = '−';
+    btnMinus.title = `請一隻${s.name}游出`;
+
+    const countEl = document.createElement('span');
+    countEl.className = 'step-count';
+    countEl.textContent = '0';
+
+    const btnPlus = document.createElement('button');
+    btnPlus.className = 'step-btn';
+    btnPlus.textContent = '+';
+    btnPlus.title = `放入一隻${s.name}`;
+
+    btnMinus.addEventListener('click', () => {
+      if (ecosystem.removeSpecies(s.id)) {
+        if (ecosystem.autoRotate) {
+          ecosystem.setAutoRotate(false);
+          syncAutoRotateBtn();
+        }
+        refreshSpeciesCounts();
+      }
+    });
+
+    btnPlus.addEventListener('click', () => {
+      const res = ecosystem.addSpecies(s.id, false);
+      if (!res.ok) {
+        showToast(`⚠️ ${res.reason}`);
+        return;
+      }
+      if (ecosystem.autoRotate) {
+        ecosystem.setAutoRotate(false);
+        syncAutoRotateBtn();
+      }
+      showToast(`🐟 ${s.name} 正在游進魚缸！`);
+      refreshSpeciesCounts();
+    });
+
+    stepper.append(btnMinus, countEl, btnPlus);
+    row.append(meta, stepper);
+    speciesListEl.appendChild(row);
+    speciesRowRefs.set(s.id, { row, countEl, btnMinus });
+  }
+  refreshSpeciesCounts();
+}
+
+function syncAutoRotateBtn() {
+  const on = ecosystem.autoRotate;
+  btnAutoRotate.textContent = on ? '🔄 自動輪班：開' : '🔒 鎖定自訂陣容';
+  btnAutoRotate.classList.toggle('active', on);
+}
+
+function refreshSpeciesCounts() {
+  const counts = ecosystem.getSpeciesCounts();
+  for (const [id, ref] of speciesRowRefs.entries()) {
+    const n = counts[id] || 0;
+    ref.countEl.textContent = String(n);
+    ref.row.classList.toggle('present', n > 0);
+    ref.btnMinus.disabled = n === 0;
+  }
+}
+
+function toggleSpeciesPanel(force) {
+  speciesPanelOpen = force !== undefined ? force : !speciesPanelOpen;
+  speciesPanel.classList.toggle('open', speciesPanelOpen);
+  btnSpecies.classList.toggle('active', speciesPanelOpen);
+  if (speciesPanelOpen) {
+    syncAutoRotateBtn();
+    refreshSpeciesCounts();
+  }
+}
+
+btnSpecies.addEventListener('click', () => toggleSpeciesPanel());
+btnCloseSpecies.addEventListener('click', () => toggleSpeciesPanel(false));
+
+btnAutoRotate.addEventListener('click', () => {
+  ecosystem.setAutoRotate(!ecosystem.autoRotate);
+  syncAutoRotateBtn();
+  showToast(ecosystem.autoRotate ? '🔄 已開啟自動輪班模式' : '🔒 已鎖定目前自訂魚種陣容');
+});
+
+btnRandomTank.addEventListener('click', () => {
+  ecosystem.randomizeTank();
+  syncAutoRotateBtn();
+  refreshSpeciesCounts();
+  showToast('🎲 已隨機換上一批新海洋生物！');
+});
+
+presetButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const p = SPECIES_PRESETS[btn.dataset.preset];
+    if (!p) return;
+    ecosystem.applyPreset(p.ids, { lockCustom: true });
+    syncAutoRotateBtn();
+    refreshSpeciesCounts();
+    showToast(`已套用預設：${p.label}`);
+  });
+});
+
+buildSpeciesPanel();
 
 // 計算手機掃碼 URL（自動區分公網 GitHub Pages / Cloudflare Workers vs 本機區網）
 function isLocalHostname(host) {
@@ -383,6 +547,7 @@ function tick(now) {
     statTimer = 0;
     const st = ecosystem.getStats();
     statsLine.textContent = `${currentFps} FPS · 生物 ${st.creatures} · 吃飽 ${st.fullCount} · 飼料 ${st.foodCount} · 累計進食 ${st.totalEaten}`;
+    if (speciesPanelOpen) refreshSpeciesCounts();
   }
 
   requestAnimationFrame(tick);

@@ -47,6 +47,7 @@
       <div class="controls-left">
         <button id="btn-inline-jar" class="action-btn primary">🧪 內嵌 3D 魚食罐</button>
         <button id="btn-qr" class="action-btn accent">📱 手機掃碼／邀朋友餵魚</button>
+        <button id="btn-species" class="action-btn">🐟 魚種選擇</button>
         <button id="btn-food-type" class="action-btn">✨ 黃金魚糧</button>
         <button id="btn-tap" class="action-btn">🫧 敲玻璃</button>
         <button id="btn-sound" class="action-btn">🔇 音效：關</button>
@@ -57,6 +58,30 @@
       </div>
     </footer>
   </div>
+
+  <!-- 左側魚種選擇控制台（半透明，邊調邊看魚游進游出！） -->
+  <aside id="species-panel" class="species-panel" aria-label="魚種選擇">
+    <div class="drawer-header">
+      <span>🐟 自訂魚缸生物（最多 14 隻）</span>
+      <button id="btn-close-species" class="icon-btn" title="關閉">✕</button>
+    </div>
+
+    <div class="species-mode-bar">
+      <button id="btn-auto-rotate" class="chip active" title="開啟時魚群會定時輪班進出；關閉時鎖定你挑選的陣容">
+        🔄 自動輪班：開
+      </button>
+      <button id="btn-random-tank" class="chip">🎲 隨機換缸</button>
+    </div>
+
+    <div class="preset-row">
+      <button class="preset-chip" data-preset="reef">🌊 珊瑚礁</button>
+      <button class="preset-chip" data-preset="deep">🦈 深海巨獸</button>
+      <button class="preset-chip" data-preset="puffer">🐡 河豚派對</button>
+      <button class="preset-chip" data-preset="all">✨ 全明星</button>
+    </div>
+
+    <div id="species-list" class="species-list"></div>
+  </aside>
 
   <!-- 側邊內嵌 3D 魚食罐抽屜（無需手機也能立刻試玩！） -->
   <aside id="inline-jar-drawer" class="jar-drawer" aria-label="內嵌 3D 魚食罐">

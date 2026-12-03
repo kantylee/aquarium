@@ -16,6 +16,9 @@ export class Ecosystem {
     this.creatures = [];
     this.totalEaten = 0;
     this.spawnTimer = 1.5;
+    this.autoRotate = true;
+    this.maxCreatures = 14;
+    this.enabledSpecies = new Set(SPECIES.map((s) => s.id));
 
     // 啟動時先放一組視覺豐富、互不重疊的首發陣容
     const starterIds = ['angelfish', 'clownfish', 'puffer', 'goldfish', 'jellyfish', 'crab'];
@@ -24,8 +27,81 @@ export class Ecosystem {
     }
   }
 
+  getActiveCreatures() {
+    return this.creatures.filter((c) => !c.leaving);
+  }
+
+  getSpeciesCounts() {
+    const counts = {};
+    for (const s of SPECIES) counts[s.id] = 0;
+    for (const c of this.creatures) {
+      if (!c.leaving) counts[c.spec.id] = (counts[c.spec.id] || 0) + 1;
+    }
+    return counts;
+  }
+
+  setAutoRotate(enabled) {
+    this.autoRotate = Boolean(enabled);
+    if (this.autoRotate) {
+      this.spawnTimer = 1.0;
+    } else {
+      // 鎖定自訂陣容時，取消原本準備離場的魚
+      for (const c of this.creatures) {
+        if (!c.manualLeave) c.leaving = false;
+      }
+    }
+  }
+
+  addSpecies(id, insideTank = false) {
+    if (this.getActiveCreatures().length >= this.maxCreatures) {
+      return { ok: false, reason: `魚缸最多同時容納 ${this.maxCreatures} 隻生物` };
+    }
+    const created = this._spawnById(id, insideTank);
+    if (!created) return { ok: false, reason: '找不到此魚種' };
+    this.enabledSpecies.add(id);
+    return { ok: true, creature: created };
+  }
+
+  removeSpecies(id) {
+    // 找一隻尚未離場的該魚種，優雅游出螢幕
+    const target = this.creatures.find((c) => c.spec.id === id && !c.leaving);
+    if (!target) return false;
+    target.leaving = true;
+    target.manualLeave = true;
+    target.leaveDir = target.x > TANK_CONFIG.refWidth * 0.5 ? 1 : -1;
+    return true;
+  }
+
+  applyPreset(speciesIds, { lockCustom = true } = {}) {
+    // 先把目前所有魚優雅請出，再讓新陣容陸續游進來
+    for (const c of this.creatures) {
+      c.leaving = true;
+      c.manualLeave = true;
+      c.leaveDir = c.x > TANK_CONFIG.refWidth * 0.5 ? 1 : -1;
+    }
+    this.autoRotate = !lockCustom;
+    this.enabledSpecies = new Set(lockCustom ? speciesIds : SPECIES.map((s) => s.id));
+    for (const id of speciesIds.slice(0, this.maxCreatures)) {
+      this._spawnById(id, false);
+    }
+  }
+
+  randomizeTank() {
+    const pool = [...SPECIES].sort(() => Math.random() - 0.5);
+    const chosen = [];
+    let slots = 0;
+    for (const s of pool) {
+      if (slots + s.slots <= TANK_CONFIG.maxSlots + 1) {
+        chosen.push(s.id);
+        slots += s.slots;
+      }
+    }
+    this.applyPreset(chosen, { lockCustom: false });
+    return chosen;
+  }
+
   _usedSlots() {
-    return this.creatures.reduce((sum, c) => sum + c.spec.slots, 0);
+    return this.getActiveCreatures().reduce((sum, c) => sum + c.spec.slots, 0);
   }
 
   _spawnById(id, insideTank = false) {
@@ -84,11 +160,14 @@ export class Ecosystem {
   }
 
   _trySpawnReplacement() {
+    if (!this.autoRotate) return;
     const free = TANK_CONFIG.maxSlots - this._usedSlots();
     if (free <= 0) return;
 
-    const activeIds = new Set(this.creatures.map((c) => c.spec.id));
-    const candidates = SPECIES.filter((s) => s.slots <= free && !activeIds.has(s.id));
+    const activeIds = new Set(this.getActiveCreatures().map((c) => c.spec.id));
+    const candidates = SPECIES.filter(
+      (s) => s.slots <= free && !activeIds.has(s.id) && this.enabledSpecies.has(s.id)
+    );
     if (candidates.length === 0) return;
 
     const pick = candidates[Math.floor(Math.random() * candidates.length)];
@@ -125,9 +204,10 @@ export class Ecosystem {
   }
 
   getStats() {
-    const fullCount = this.creatures.filter((c) => c.eatenCount >= c.spec.maxFull).length;
+    const active = this.getActiveCreatures();
+    const fullCount = active.filter((c) => c.eatenCount >= c.spec.maxFull).length;
     return {
-      creatures: this.creatures.length,
+      creatures: active.length,
       fullCount,
       foodCount: this.food.items.length,
       totalEaten: this.totalEaten,
@@ -176,11 +256,11 @@ export class Ecosystem {
       c.belly += (targetBelly - c.belly) * Math.min(1, dt * 3.5);
       const isFull = c.eatenCount >= s.maxFull;
 
-      // 停留倒數（若缸內有飼料先不急著離開）
-      if (this.food.items.length === 0) {
+      // 停留倒數（僅在自動輪班模式下，且缸內無飼料時才自然換班）
+      if (this.autoRotate && this.food.items.length === 0) {
         c.stayTimer -= dt;
       }
-      if (c.stayTimer <= 0 && !c.leaving && this.creatures.length > 4) {
+      if (this.autoRotate && c.stayTimer <= 0 && !c.leaving && this.getActiveCreatures().length > 4) {
         c.leaving = true;
         c.leaveDir = c.x > w * 0.5 ? 1 : -1;
       }
@@ -206,7 +286,8 @@ export class Ecosystem {
       let desiredVy = c.vy;
 
       if (c.leaving) {
-        desiredVx = c.leaveDir * s.speed * 1.05;
+        const exitSpeed = c.manualLeave ? Math.max(85, s.speed * 2.1) : s.speed * 1.05;
+        desiredVx = c.leaveDir * exitSpeed;
         desiredVy = Math.sin(time * 2 + c.phase) * 8;
         if (c.x < -s.radius - 60 || c.x > w + s.radius + 60) {
           this.creatures.splice(i, 1);
