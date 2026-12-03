@@ -118,13 +118,7 @@ export default {
       return stub.fetch(request);
     }
 
-    // 友善短網址 /jar -> /jar.html
-    if (url.pathname === "/jar") {
-      url.pathname = "/jar.html";
-      return env.ASSETS.fetch(new Request(url.toString(), request));
-    }
-
-    // 其餘靜態前端資源交給 Cloudflare Workers Assets
+    // 其餘靜態前端資源交給 Cloudflare Workers Assets（原生支援 / 與 /jar）
     return env.ASSETS.fetch(request);
   },
 };
