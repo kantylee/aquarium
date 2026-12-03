@@ -1,8 +1,9 @@
-// 霓虹魚缸主入口：
+// 互動魚缸主入口：
 // 整合場景渲染、生態模擬、三環境自適應連線（Cloudflare WS / GitHub Pages P2P / 本機 SSE）、
 // 房間碼與 QR 配對、M5Stack 擬真框／稜鏡模式與內嵌 3D 罐
 
 import { FOOD_TYPES, FOOD_TYPE_ORDER, TANK_CONFIG } from '../shared/config.js';
+import { initI18n } from '../shared/i18n.js';
 import { AquariumLink } from '../shared/link.js';
 import {
   MSG_TYPE,
@@ -80,7 +81,7 @@ const ecosystem = new Ecosystem(scenery, foodSystem, {
   },
   onSpook(speciesName) {
     audio.playPuff();
-    const verb = speciesName === '機械電子章魚' ? '噴出霓虹墨雲了！' : '嚇到鼓起來了！';
+    const verb = speciesName === '機械電子章魚' ? '噴出星光墨雲了！' : '嚇到鼓起來了！';
     showToast(`🫧 ${speciesName} ${verb}`);
     link.send(MSG_TYPE.SPOOK, { species: speciesName }, 'jar');
   },
@@ -216,7 +217,7 @@ btnCloseDrawer.addEventListener('click', () => toggleInlineDrawer(false));
 const SPECIES_PRESETS = {
   hk: {
     label: '🏮 港風龍門原創陣容',
-    ids: ['koi', 'koi', 'arowana', 'neon_dragon', 'cyber_octo', 'puffer', 'crab'],
+    ids: ['koi', 'koi', 'arowana', 'star_dragon', 'cyber_octo', 'puffer', 'crab'],
   },
   deep: {
     label: '🦈 深海巨獸館',
@@ -392,7 +393,7 @@ function buildJarShareUrl() {
     return `${proto}://${localServerInfo.lanIp}:${port}/jar.html?room=${encodeURIComponent(roomCode)}`;
   }
 
-  // GitHub Pages / Cloudflare Workers / 任意公網網址（自動保留子路徑，例如 /neon-aquarium/）
+  // GitHub Pages / Cloudflare Workers / 任意公網網址（自動保留子路徑，例如 /aquarium/）
   const url = new URL('./jar.html', window.location.href);
   url.search = `?room=${encodeURIComponent(roomCode)}`;
   return url.href;
@@ -457,7 +458,7 @@ btnCopyUrl.addEventListener('click', async () => {
 btnNewRoom.addEventListener('click', () => {
   roomCode = generateRoomCode(4);
   try {
-    sessionStorage.setItem('neon-aquarium-room', roomCode);
+    sessionStorage.setItem('aquarium-room', roomCode);
     const url = new URL(window.location.href);
     url.searchParams.set('room', roomCode);
     window.history.replaceState({}, '', url.toString());
@@ -583,3 +584,5 @@ function tick(now) {
 }
 
 requestAnimationFrame(tick);
+
+initI18n();

@@ -1,6 +1,6 @@
-// 霓虹魚缸與 3D 魚食／煉金藥水罐共用設定檔
+// 互動魚缸與 3D 魚食／煉金藥水罐共用設定檔
 
-export const NEON_PALETTE = {
+export const GLOW_PALETTE = {
   cyan:    { core: '#5efcff', glow: '#0b7e99' },
   magenta: { core: '#ff58d6', glow: '#8f1370' },
   amber:   { core: '#ffd15c', glow: '#995b08' },
@@ -20,21 +20,21 @@ export const MUTATIONS = {
     name: '電弧超頻',
     badge: '⚡',
     speedBoost: 1.28,
-    palette: NEON_PALETTE.cyan,
+    palette: GLOW_PALETTE.cyan,
   },
   crown: {
     id: 'crown',
     name: '龍王金冠',
     badge: '👑',
     speedBoost: 1.12,
-    palette: NEON_PALETTE.gold,
+    palette: GLOW_PALETTE.gold,
   },
   prism: {
     id: 'prism',
     name: '幻彩超頻',
     badge: '🌈',
     speedBoost: 1.22,
-    palette: NEON_PALETTE.magenta,
+    palette: GLOW_PALETTE.magenta,
   },
 };
 

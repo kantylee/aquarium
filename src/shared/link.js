@@ -148,7 +148,7 @@ export class AquariumLink {
   _initBroadcastChannel() {
     if (typeof BroadcastChannel === 'undefined') return;
     try {
-      const chName = this.room ? `neon-aquarium-${this.room}` : 'neon-aquarium-default';
+      const chName = this.room ? `aquarium-${this.room}` : 'aquarium-default';
       this.bc = new BroadcastChannel(chName);
       this.bc.onmessage = (ev) => {
         const msg = ev.data;

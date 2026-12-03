@@ -1,5 +1,5 @@
-// Three.js 3D 霓虹玻璃魚食罐舞台：
-// 透光玻璃瓶身、霓虹燈環、翻蓋機構、InstancedMesh 發光顆粒、曲面全息標籤、賽博網格與 UnrealBloom 泛光
+// Three.js 3D 流光玻璃魚食罐舞台：
+// 透光玻璃瓶身、流光燈環、翻蓋機構、InstancedMesh 發光顆粒、曲面全息標籤、賽博網格與 UnrealBloom 泛光
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FOOD_TYPES, JAR_CONFIG } from '../shared/config.js';
+import { translateText } from '../shared/i18n.js';
 import { jarRadiusAt } from './jar-physics.js';
 
 export class JarScene {
@@ -67,6 +68,7 @@ export class JarScene {
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    window.addEventListener('i18n:change', () => this.redrawLabel());
   }
 
   _buildCyberStage() {
@@ -143,19 +145,19 @@ export class JarScene {
     glassMesh.renderOrder = 3;
     this.jarGroup.add(glassMesh);
 
-    // 霓虹雙燈環（瓶底＋瓶頸，隨飼料類型變色）
-    this.neonRingMat = new THREE.MeshBasicMaterial({ color: this.currentFood.hex });
-    const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.51, 0.022, 12, 48), this.neonRingMat);
+    // 流光雙燈環（瓶底＋瓶頸，隨飼料類型變色）
+    this.glowRingMat = new THREE.MeshBasicMaterial({ color: this.currentFood.hex });
+    const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.51, 0.022, 12, 48), this.glowRingMat);
     neckRing.rotation.x = Math.PI / 2;
     neckRing.position.y = 0.96;
     this.jarGroup.add(neckRing);
 
-    const shoulderRing = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.015, 10, 48), this.neonRingMat);
+    const shoulderRing = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.015, 10, 48), this.glowRingMat);
     shoulderRing.rotation.x = Math.PI / 2;
     shoulderRing.position.y = 0.54;
     this.jarGroup.add(shoulderRing);
 
-    const bottomRing = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.022, 12, 48), this.neonRingMat);
+    const bottomRing = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.022, 12, 48), this.glowRingMat);
     bottomRing.rotation.x = Math.PI / 2;
     bottomRing.position.y = -1.07;
     this.jarGroup.add(bottomRing);
@@ -176,7 +178,7 @@ export class JarScene {
     lidCap.position.set(0.50, 0.06, 0);
     this.lidPivot.add(lidCap);
 
-    const lidRim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.018, 10, 40), this.neonRingMat);
+    const lidRim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.018, 10, 40), this.glowRingMat);
     lidRim.rotation.x = Math.PI / 2;
     lidRim.position.set(0.50, 0.12, 0);
     this.lidPivot.add(lidRim);
@@ -212,7 +214,7 @@ export class JarScene {
 
     const accent = this.currentFood.core;
 
-    // 半透明霓虹框
+    // 半透明流光框
     c.fillStyle = 'rgba(3, 12, 24, 0.62)';
     c.strokeStyle = accent;
     c.lineWidth = 4;
@@ -228,26 +230,26 @@ export class JarScene {
     c.textBaseline = 'middle';
     c.shadowColor = accent;
     c.shadowBlur = 16;
-    c.fillText(this.currentFood.shortName, w / 2, 92);
+    c.fillText(translateText(this.currentFood.shortName), w / 2, 92);
 
     // 連線狀態行
     c.shadowBlur = 8;
     c.fillStyle = '#d9f8ff';
     c.font = '600 26px "PingFang TC", "Noto Sans TC", sans-serif';
-    c.fillText(this.labelStatus, w / 2, 162);
+    c.fillText(translateText(this.labelStatus), w / 2, 162);
 
     // 底部動態回饋行
     c.shadowBlur = 0;
     c.fillStyle = 'rgba(180, 232, 255, 0.85)';
     c.font = '500 22px "PingFang TC", "Noto Sans TC", sans-serif';
-    c.fillText(this.labelSub, w / 2, 204);
+    c.fillText(translateText(this.labelSub), w / 2, 204);
 
     this.labelTex.needsUpdate = true;
   }
 
   setFoodType(food) {
     this.currentFood = food;
-    this.neonRingMat.color.setHex(food.hex);
+    this.glowRingMat.color.setHex(food.hex);
     this.pelletMat.color.setHex(food.hex);
     this.pelletMat.emissive.setHex(food.emissive);
     this.rimLight.color.setHex(food.hex);
@@ -307,10 +309,10 @@ export class JarScene {
     for (const ch of lidChild) ch.position.x = -side * 0.50;
     this.lidPivot.rotation.z = -side * physics.lidAngle;
 
-    // 幻彩超頻藥水：讓 3D 玻璃瓶霓虹環與藥水魔珠即時彩虹變色！
+    // 幻彩超頻藥水：讓 3D 玻璃瓶流光環與藥水魔珠即時彩虹變色！
     if (this.currentFood.id === 'potion_prism') {
       const hue = (timeSec * 0.22) % 1;
-      this.neonRingMat.color.setHSL(hue, 1.0, 0.62);
+      this.glowRingMat.color.setHSL(hue, 1.0, 0.62);
       this.pelletMat.color.setHSL(hue, 1.0, 0.65);
       this.pelletMat.emissive.setHSL((hue + 0.12) % 1, 1.0, 0.5);
       this.rimLight.color.setHSL(hue, 1.0, 0.6);

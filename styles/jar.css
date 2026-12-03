@@ -353,3 +353,16 @@ body.embedded .sensor-btn {
   color: #ffffff;
   box-shadow: 0 0 12px rgba(94, 252, 255, 0.28);
 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lang-btn {
+  width: 70px;
+  text-align: center;
+  white-space: nowrap;
+  padding: 7px 8px;
+}
+body.embedded .lang-btn { display: none; }

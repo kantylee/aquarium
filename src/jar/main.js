@@ -2,6 +2,7 @@
 // 支援房間碼配對（掃 QR 自動帶入或手動輸入 4 碼）、Cloudflare WS / GitHub Pages P2P / 內嵌模式
 
 import { FOOD_TYPES, JAR_CONFIG } from '../shared/config.js';
+import { initI18n } from '../shared/i18n.js';
 import { AquariumLink } from '../shared/link.js';
 import { MSG_TYPE, getOrCreateRoomCode, sanitizeRoomCode } from '../shared/protocol.js';
 import { JarPhysics } from './jar-physics.js';
@@ -179,7 +180,7 @@ link.on(MSG_TYPE.EATEN, (data) => {
 
 link.on(MSG_TYPE.SPOOK, (data) => {
   if (navigator.vibrate) navigator.vibrate([30, 35, 30]);
-  const verb = data.species === '機械電子章魚' ? '噴出霓虹墨雲！' : '嚇到鼓起來了！';
+  const verb = data.species === '機械電子章魚' ? '噴出星光墨雲！' : '嚇到鼓起來了！';
   showFeedback(`🫧 ${data.species || '河豚'}${verb}`);
 });
 
@@ -241,3 +242,5 @@ function loop(now) {
 }
 
 requestAnimationFrame(loop);
+
+initI18n();

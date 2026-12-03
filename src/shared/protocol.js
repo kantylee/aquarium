@@ -4,7 +4,7 @@
 export const MSG_TYPE = {
   FEED: 'feed',         // 手機 -> 魚缸：倒出飼料 { count, angleDeg, foodType }
   TAP: 'tap',           // 手機 -> 魚缸：敲擊玻璃 { xNorm, yNorm, strength }
-  LURE: 'lure',         // 手機 -> 魚缸：霓虹逗魚光點 { active, xNorm, yNorm }
+  LURE: 'lure',         // 手機 -> 魚缸：流光逗魚光點 { active, xNorm, yNorm }
   EATEN: 'eaten',       // 魚缸 -> 手機：魚吃到飼料 { species, foodType, totalEaten }
   SPOOK: 'spook',       // 魚缸 -> 手機：河豚膨脹或章魚噴墨 { species }
   MUTATE: 'mutate',     // 魚缸 -> 手機：魚喝下煉金藥水變異 { species, mutation, label }
@@ -34,11 +34,11 @@ export function getOrCreateRoomCode(role) {
   if (!room && role === 'tank') {
     // 優先沿用同分頁 sessionStorage，重新整理也能維持同一房間
     try {
-      room = sanitizeRoomCode(sessionStorage.getItem('neon-aquarium-room'));
+      room = sanitizeRoomCode(sessionStorage.getItem('aquarium-room'));
     } catch {}
     if (!room) room = generateRoomCode(4);
     try {
-      sessionStorage.setItem('neon-aquarium-room', room);
+      sessionStorage.setItem('aquarium-room', room);
     } catch {}
     url.searchParams.set('room', room);
     try {
@@ -50,7 +50,7 @@ export function getOrCreateRoomCode(role) {
 }
 
 export function tankPeerId(room) {
-  return `neon-aqua-v1-tank-${sanitizeRoomCode(room).toLowerCase()}`;
+  return `aquarium-v1-tank-${sanitizeRoomCode(room).toLowerCase()}`;
 }
 
 /**

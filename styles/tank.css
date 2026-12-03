@@ -607,3 +607,11 @@ html, body {
 @media (max-width: 720px) {
   .tip-inline { display: none; }
 }
+
+.lang-btn {
+  width: 72px;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}

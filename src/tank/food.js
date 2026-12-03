@@ -1,7 +1,7 @@
 // 飼料與煉金藥水模組：入水光門、搖曳下沉、發光藥水魔珠、被魚吃下觸發變異
 
 import { FOOD_TYPES, TANK_CONFIG } from '../shared/config.js';
-import { neonCircle, neonDot, neonStroke } from './neon-draw.js';
+import { glowCircle, glowDot, glowStroke } from './glow-draw.js';
 
 export class FoodSystem {
   constructor() {
@@ -107,10 +107,10 @@ export class FoodSystem {
       if (f.type.isPotion) {
         // 煉金藥水發光魔珠：核心亮珠 + 外層脈動雙環 + 環繞微光點
         const pulse = f.type.radius + Math.sin(time * 9 + f.phase) * 1.0;
-        neonCircle(ctx, pal, f.x, f.y, pulse + 1.5, 1.1, fade * 0.78);
-        neonDot(ctx, pal, f.x, f.y, f.type.radius * 0.7, fade);
+        glowCircle(ctx, pal, f.x, f.y, pulse + 1.5, 1.1, fade * 0.78);
+        glowDot(ctx, pal, f.x, f.y, f.type.radius * 0.7, fade);
         const orbAng = time * 6 + f.phase;
-        neonDot(
+        glowDot(
           ctx,
           { core: '#ffffff', glow: pal.core },
           f.x + Math.cos(orbAng) * (pulse + 2.5),
@@ -120,7 +120,7 @@ export class FoodSystem {
         );
       } else if (f.type.id === 'algae') {
         const r = f.type.radius;
-        neonStroke(ctx, pal, (c) => {
+        glowStroke(ctx, pal, (c) => {
           c.moveTo(f.x, f.y - r);
           c.lineTo(f.x + r, f.y);
           c.lineTo(f.x, f.y + r);
@@ -128,13 +128,13 @@ export class FoodSystem {
           c.closePath();
         }, 1.3, fade);
       } else {
-        neonDot(ctx, pal, f.x, f.y, f.type.radius, fade);
+        glowDot(ctx, pal, f.x, f.y, f.type.radius, fade);
       }
     }
 
     for (const s of this.sparkles) {
       const a = Math.max(0, s.life / s.maxLife);
-      neonDot(ctx, s.palette, s.x, s.y, 1.7 * a + 0.6, a);
+      glowDot(ctx, s.palette, s.x, s.y, 1.7 * a + 0.6, a);
     }
   }
 }

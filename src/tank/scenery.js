@@ -1,9 +1,9 @@
 // 水缸背景場景：
-// 支援雙主題切換：「🏮 港風賽博夜市（沉沒霓虹招牌 / 龍門牌坊 / 懸浮燈籠）」與「🌊 經典深海」
-// 並包含水面波紋、投餵光門、敲缸聲波、進化光環、章魚霓虹墨雲、雙親融合光束與逗魚光點
+// 支援雙主題切換：「🏮 港風賽博夜市（沉沒港風招牌 / 龍門牌坊 / 懸浮燈籠）」與「🌊 經典深海」
+// 並包含水面波紋、投餵光門、敲缸聲波、進化光環、章魚星光墨雲、雙親融合光束與逗魚光點
 
-import { NEON_PALETTE, TANK_CONFIG } from '../shared/config.js';
-import { neonCircle, neonDot, neonLine, neonStroke } from './neon-draw.js';
+import { GLOW_PALETTE, TANK_CONFIG } from '../shared/config.js';
+import { glowCircle, glowDot, glowLine, glowStroke } from './glow-draw.js';
 
 export class Scenery {
   constructor() {
@@ -22,7 +22,7 @@ export class Scenery {
     this.anemone = {
       x: 248,
       tentacles: 13,
-      palette: NEON_PALETTE.magenta,
+      palette: GLOW_PALETTE.magenta,
     };
     this._rebuildDecor();
 
@@ -38,13 +38,13 @@ export class Scenery {
   _rebuildDecor() {
     const w = this.w;
     const clusters = [
-      { x: w * 0.09, stalks: 4, height: 150, palette: NEON_PALETTE.lime },
-      { x: w * 0.16, stalks: 3, height: 112, palette: NEON_PALETTE.teal },
-      { x: w * 0.83, stalks: 4, height: 158, palette: NEON_PALETTE.lime },
-      { x: w * 0.90, stalks: 3, height: 122, palette: NEON_PALETTE.teal },
+      { x: w * 0.09, stalks: 4, height: 150, palette: GLOW_PALETTE.lime },
+      { x: w * 0.16, stalks: 3, height: 112, palette: GLOW_PALETTE.teal },
+      { x: w * 0.83, stalks: 4, height: 158, palette: GLOW_PALETTE.lime },
+      { x: w * 0.90, stalks: 3, height: 122, palette: GLOW_PALETTE.teal },
     ];
     if (w >= 780) {
-      clusters.push({ x: w * 0.65, stalks: 3, height: 126, palette: NEON_PALETTE.teal });
+      clusters.push({ x: w * 0.65, stalks: 3, height: 126, palette: GLOW_PALETTE.teal });
     }
     this.kelpClusters = clusters;
     this.anemone.x = w * 0.34;
@@ -88,7 +88,7 @@ export class Scenery {
     });
   }
 
-  addRipple(x, strength = 1.0, color = NEON_PALETTE.cyan.core) {
+  addRipple(x, strength = 1.0, color = GLOW_PALETTE.cyan.core) {
     this.ripples.push({
       x,
       radius: 4,
@@ -98,7 +98,7 @@ export class Scenery {
     });
   }
 
-  addFeedBeam(x, color = NEON_PALETTE.amber.core) {
+  addFeedBeam(x, color = GLOW_PALETTE.amber.core) {
     this.feedBeams.push({
       x,
       color,
@@ -107,7 +107,7 @@ export class Scenery {
     });
   }
 
-  addShockwave(x, y, strength = 1.0, palette = NEON_PALETTE.white) {
+  addShockwave(x, y, strength = 1.0, palette = GLOW_PALETTE.white) {
     this.shockwaves.push({
       x,
       y,
@@ -134,7 +134,7 @@ export class Scenery {
     }
   }
 
-  addFusionArc(x1, y1, x2, y2, palette = NEON_PALETTE.magenta) {
+  addFusionArc(x1, y1, x2, y2, palette = GLOW_PALETTE.magenta) {
     this.fusionArcs.push({
       x1, y1, x2, y2,
       palette,
@@ -214,13 +214,13 @@ export class Scenery {
     const w = this.w;
     const baseAlpha = holoMode ? 0.36 : 0.44;
 
-    // 1. 水底「龍門」霓虹牌坊（中央偏右，讓魚群穿梭其間）
+    // 1. 水底「龍門」流光牌坊（中央偏右，讓魚群穿梭其間）
     const gateX = w * 0.54;
     const gateBaseY = this.getSandY(gateX) + 4;
     const gateW = Math.min(138, w * 0.2);
     const gateH = 128;
 
-    neonStroke(ctx, NEON_PALETTE.crimson, (c) => {
+    glowStroke(ctx, GLOW_PALETTE.crimson, (c) => {
       // 雙柱
       c.moveTo(gateX - gateW * 0.34, gateBaseY);
       c.lineTo(gateX - gateW * 0.30, gateBaseY - gateH);
@@ -237,21 +237,21 @@ export class Scenery {
     }, 1.35, baseAlpha * 0.85);
 
     // 牌坊正中匾額線條
-    neonStroke(ctx, NEON_PALETTE.gold, (c) => {
+    glowStroke(ctx, GLOW_PALETTE.gold, (c) => {
       c.rect(gateX - 16, gateBaseY - gateH + 7, 32, 13);
     }, 1.0, baseAlpha * 0.9);
 
-    // 2. 兩盞水底輕輕搖晃的霓虹小燈籠
+    // 2. 兩盞水底輕輕搖晃的流光小燈籠
     const lanterns = [
-      { x: gateX - gateW * 0.44, topY: gateBaseY - gateH + 22, phase: 0.4, pal: NEON_PALETTE.crimson },
-      { x: gateX + gateW * 0.44, topY: gateBaseY - gateH + 22, phase: 2.1, pal: NEON_PALETTE.amber },
+      { x: gateX - gateW * 0.44, topY: gateBaseY - gateH + 22, phase: 0.4, pal: GLOW_PALETTE.crimson },
+      { x: gateX + gateW * 0.44, topY: gateBaseY - gateH + 22, phase: 2.1, pal: GLOW_PALETTE.amber },
     ];
     for (const lt of lanterns) {
       const sway = Math.sin(time * 1.7 + lt.phase) * 5;
       const cx = lt.x + sway;
       const cy = lt.topY + 21;
-      neonLine(ctx, NEON_PALETTE.gold, lt.x, lt.topY, cx, cy - 10, 0.9, baseAlpha * 0.8);
-      neonStroke(ctx, lt.pal, (c) => {
+      glowLine(ctx, GLOW_PALETTE.gold, lt.x, lt.topY, cx, cy - 10, 0.9, baseAlpha * 0.8);
+      glowStroke(ctx, lt.pal, (c) => {
         c.ellipse(cx, cy, 8, 10, 0, 0, Math.PI * 2);
         c.moveTo(cx, cy - 10);
         c.lineTo(cx, cy + 10);
@@ -261,31 +261,31 @@ export class Scenery {
       }, 1.1, baseAlpha * 1.15);
     }
 
-    // 3. 左右港風復古豎排霓虹招牌（帶輕微電流閃爍感）
+    // 3. 左右港風復古豎排港風招牌（帶輕微電流閃爍感）
     const flickerL = Math.sin(time * 23) * Math.sin(time * 3.7) > 0.92 ? 0.25 : 1.0;
     const flickerR = Math.sin(time * 19 + 2) * Math.sin(time * 2.9) > 0.94 ? 0.3 : 1.0;
 
-    this._drawNeonSign(ctx, w * 0.14, 118, ['摸', '魚'], NEON_PALETTE.magenta, NEON_PALETTE.cyan, baseAlpha * flickerL);
+    this._drawGlowSign(ctx, w * 0.14, 118, ['摸', '魚'], GLOW_PALETTE.magenta, GLOW_PALETTE.cyan, baseAlpha * flickerL);
     if (w >= 540) {
-      this._drawNeonSign(ctx, w * 0.86, 126, ['龍', '門'], NEON_PALETTE.amber, NEON_PALETTE.crimson, baseAlpha * flickerR);
+      this._drawGlowSign(ctx, w * 0.86, 126, ['龍', '門'], GLOW_PALETTE.amber, GLOW_PALETTE.crimson, baseAlpha * flickerR);
     }
   }
 
-  _drawNeonSign(ctx, cx, topY, chars, borderPal, textPal, alpha) {
+  _drawGlowSign(ctx, cx, topY, chars, borderPal, textPal, alpha) {
     const boxW = 32;
     const boxH = chars.length * 28 + 16;
     const x = cx - boxW / 2;
 
     // 支架小橫桿
-    neonLine(ctx, borderPal, x + boxW, topY + 14, x + boxW + 14, topY + 14, 1.0, alpha * 0.7);
-    neonLine(ctx, borderPal, x + boxW, topY + boxH - 14, x + boxW + 14, topY + boxH - 14, 1.0, alpha * 0.7);
+    glowLine(ctx, borderPal, x + boxW, topY + 14, x + boxW + 14, topY + 14, 1.0, alpha * 0.7);
+    glowLine(ctx, borderPal, x + boxW, topY + boxH - 14, x + boxW + 14, topY + boxH - 14, 1.0, alpha * 0.7);
 
-    // 雙層霓虹招牌外框
-    neonStroke(ctx, borderPal, (c) => {
+    // 雙層港風招牌外框
+    glowStroke(ctx, borderPal, (c) => {
       c.roundRect(x, topY, boxW, boxH, 5);
     }, 1.15, alpha * 0.85);
 
-    // 豎排霓虹漢字
+    // 豎排發光漢字
     ctx.save();
     ctx.globalAlpha = Math.min(1, alpha * 1.15);
     ctx.font = '700 17px "PingFang TC", "Noto Sans TC", sans-serif';
@@ -355,7 +355,7 @@ export class Scenery {
         const segs = 9;
         const phase = baseX * 0.05 + s * 1.1;
 
-        neonStroke(ctx, cluster.palette, (c) => {
+        glowStroke(ctx, cluster.palette, (c) => {
           c.moveTo(baseX, baseY);
           for (let k = 1; k <= segs; k++) {
             const t = k / segs;
@@ -370,7 +370,7 @@ export class Scenery {
           const lx = baseX + sway;
           const ly = baseY - stalkH * t;
           const dir = (k + s) % 2 === 0 ? 1 : -1;
-          neonStroke(ctx, cluster.palette, (c) => {
+          glowStroke(ctx, cluster.palette, (c) => {
             c.moveTo(lx, ly);
             c.quadraticCurveTo(lx + dir * 11, ly - 5, lx + dir * 15, ly - 11);
           }, 1.0, 0.52);
@@ -381,7 +381,7 @@ export class Scenery {
     // 海葵
     const ax = this.anemone.x;
     const ay = this.getSandY(ax) + 1;
-    neonStroke(ctx, this.anemone.palette, (c) => {
+    glowStroke(ctx, this.anemone.palette, (c) => {
       c.ellipse(ax, ay - 2, 22, 6, 0, Math.PI, 0);
     }, 1.4, 0.75);
 
@@ -392,22 +392,22 @@ export class Scenery {
       const sway = Math.sin(time * 2.2 + i * 0.7) * 9;
       const tipX = sx + ratio * 22 + sway;
       const tipY = ay - len;
-      neonStroke(ctx, this.anemone.palette, (c) => {
+      glowStroke(ctx, this.anemone.palette, (c) => {
         c.moveTo(sx, ay - 3);
         c.quadraticCurveTo(sx + sway * 0.4, ay - len * 0.55, tipX, tipY);
       }, 1.2, 0.78);
-      neonDot(ctx, NEON_PALETTE.amber, tipX, tipY, 1.4, 0.85);
+      glowDot(ctx, GLOW_PALETTE.amber, tipX, tipY, 1.4, 0.85);
     }
 
     // 沙丘底線
-    neonStroke(ctx, NEON_PALETTE.amber, (c) => {
+    glowStroke(ctx, GLOW_PALETTE.amber, (c) => {
       c.moveTo(0, this.getSandY(0));
       for (let x = 8; x <= this.w; x += 8) {
         c.lineTo(x, this.getSandY(x));
       }
     }, 1.6, 0.82);
 
-    neonStroke(ctx, NEON_PALETTE.amber, (c) => {
+    glowStroke(ctx, GLOW_PALETTE.amber, (c) => {
       c.moveTo(30, this.getSandY(30) + 16);
       for (let x = 38; x <= this.w - 30; x += 18) {
         c.lineTo(x, this.getSandY(x) + 16 + Math.sin(x * 0.04) * 3);
@@ -416,7 +416,7 @@ export class Scenery {
 
     // 波動水面線
     const surfY = TANK_CONFIG.waterSurfaceY;
-    neonStroke(ctx, NEON_PALETTE.cyan, (c) => {
+    glowStroke(ctx, GLOW_PALETTE.cyan, (c) => {
       for (let x = 0; x <= this.w; x += 6) {
         let dy = Math.sin(x * 0.025 + time * 2.1) * 2.5 + Math.cos(x * 0.055 - time * 1.5) * 1.2;
         for (const rip of this.ripples) {
@@ -435,7 +435,7 @@ export class Scenery {
     // 隔空投餵光門光束
     for (const bm of this.feedBeams) {
       const a = Math.max(0, bm.life / bm.maxLife);
-      const pal = { core: bm.color, glow: NEON_PALETTE.cyan.glow };
+      const pal = { core: bm.color, glow: GLOW_PALETTE.cyan.glow };
       ctx.save();
       const grad = ctx.createLinearGradient(bm.x, 0, bm.x, TANK_CONFIG.waterSurfaceY + 55);
       grad.addColorStop(0, 'rgba(0,0,0,0)');
@@ -446,15 +446,15 @@ export class Scenery {
       ctx.fillRect(bm.x - 14, 0, 28, TANK_CONFIG.waterSurfaceY + 55);
       ctx.restore();
 
-      neonStroke(ctx, pal, (c) => {
+      glowStroke(ctx, pal, (c) => {
         c.ellipse(bm.x, TANK_CONFIG.waterSurfaceY - 4, 18 * (1.2 - a * 0.3), 4.5, 0, 0, Math.PI * 2);
       }, 1.3, a * 0.85);
     }
 
-    // 章魚霓虹墨雲
+    // 章魚星光墨雲
     for (const p of this.inkParticles) {
       const a = Math.max(0, p.life / p.maxLife);
-      neonCircle(ctx, NEON_PALETTE.violet, p.x, p.y, p.r, 1.0, a * 0.55);
+      glowCircle(ctx, GLOW_PALETTE.violet, p.x, p.y, p.r, 1.0, a * 0.55);
     }
 
     // 變異魚融合能量弧線
@@ -462,44 +462,44 @@ export class Scenery {
       const a = Math.max(0, arc.life / arc.maxLife);
       const mx = (arc.x1 + arc.x2) / 2;
       const my = (arc.y1 + arc.y2) / 2 - 14;
-      neonStroke(ctx, arc.palette, (c) => {
+      glowStroke(ctx, arc.palette, (c) => {
         c.moveTo(arc.x1, arc.y1);
         c.quadraticCurveTo(mx, my, arc.x2, arc.y2);
       }, 1.8, a);
-      neonCircle(ctx, NEON_PALETTE.white, mx, (arc.y1 + arc.y2) / 2, (1 - a) * 28 + 4, 1.2, a);
+      glowCircle(ctx, GLOW_PALETTE.white, mx, (arc.y1 + arc.y2) / 2, (1 - a) * 28 + 4, 1.2, a);
     }
 
     // 氣泡
     for (const b of this.bubbles) {
-      neonCircle(ctx, NEON_PALETTE.cyan, b.x, b.y, b.r, 1.0, 0.65);
+      glowCircle(ctx, GLOW_PALETTE.cyan, b.x, b.y, b.r, 1.0, 0.65);
     }
 
     // 入水波紋
     for (const r of this.ripples) {
-      const pal = { core: r.color, glow: NEON_PALETTE.cyan.glow };
-      neonStroke(ctx, pal, (c) => {
+      const pal = { core: r.color, glow: GLOW_PALETTE.cyan.glow };
+      glowStroke(ctx, pal, (c) => {
         c.ellipse(r.x, TANK_CONFIG.waterSurfaceY, r.radius, r.radius * 0.18, 0, 0, Math.PI * 2);
       }, 1.2, r.alpha * 0.8);
     }
 
     // 敲玻璃聲波 / 進化光環
     for (const s of this.shockwaves) {
-      const pal = s.palette || NEON_PALETTE.white;
-      neonCircle(ctx, pal, s.x, s.y, s.radius, 1.6, s.alpha * 0.85);
+      const pal = s.palette || GLOW_PALETTE.white;
+      glowCircle(ctx, pal, s.x, s.y, s.radius, 1.6, s.alpha * 0.85);
       if (s.radius > 16) {
-        neonCircle(ctx, NEON_PALETTE.cyan, s.x, s.y, s.radius * 0.68, 1.0, s.alpha * 0.5);
+        glowCircle(ctx, GLOW_PALETTE.cyan, s.x, s.y, s.radius * 0.68, 1.0, s.alpha * 0.5);
       }
     }
 
     // 逗魚光點
     for (const tr of this.lure.trail) {
       const a = tr.life / 0.35;
-      neonDot(ctx, NEON_PALETTE.magenta, tr.x, tr.y, 2.5 * a, a * 0.65);
+      glowDot(ctx, GLOW_PALETTE.magenta, tr.x, tr.y, 2.5 * a, a * 0.65);
     }
     if (this.lure.active) {
       const pulse = 7 + Math.sin(time * 9) * 2.2;
-      neonCircle(ctx, NEON_PALETTE.magenta, this.lure.x, this.lure.y, pulse, 1.4, 0.85);
-      neonDot(ctx, NEON_PALETTE.white, this.lure.x, this.lure.y, 3.2, 1.0);
+      glowCircle(ctx, GLOW_PALETTE.magenta, this.lure.x, this.lure.y, pulse, 1.4, 0.85);
+      glowDot(ctx, GLOW_PALETTE.white, this.lure.x, this.lure.y, 3.2, 1.0);
     }
   }
 }

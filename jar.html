@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D 霓虹魚食罐 · Neon Food Jar</title>
+  <title>3D 流光魚食罐 · 3D Food Jar</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23020812'/%3E%3Crect x='18' y='20' width='28' height='32' rx='6' fill='none' stroke='%23ffd15c' stroke-width='4'/%3E%3Cpath d='M23 14h18' stroke='%235efcff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles/jar.css" />
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
@@ -17,7 +17,7 @@
   </script>
 </head>
 <body>
-  <!-- Three.js 3D 霓虹玻璃罐全屏舞台 -->
+  <!-- Three.js 3D 流光玻璃罐全屏舞台 -->
   <div id="jar-stage" class="jar-stage"></div>
 
   <!-- 頂部狀態與陀螺儀啟動 -->
@@ -28,7 +28,10 @@
       </div>
       <span id="angle-readout" class="angle-readout">0°</span>
     </div>
-    <button id="btn-sensor" class="sensor-btn">🧭 啟用陀螺儀</button>
+    <div class="top-actions">
+      <button id="btn-lang" class="sensor-btn lang-btn" data-no-i18n="1">🌐 EN</button>
+      <button id="btn-sensor" class="sensor-btn">🧭 啟用陀螺儀</button>
+    </div>
   </header>
 
   <!-- 若直接開啟 jar.html 沒有帶房號，提供快速輸入房號條 -->
@@ -46,13 +49,13 @@
     <button id="btn-big-tap" class="big-tap-btn">
       <span class="big-tap-icon">🫧</span>
       <span>點一下敲魚缸玻璃</span>
-      <small>河豚會被嚇到鼓成霓虹刺球！</small>
+      <small>河豚會被嚇到鼓成流光刺球！</small>
     </button>
   </div>
 
   <!-- 逗魚光點專用觸控板 -->
   <div id="lure-pad" class="tool-overlay lure-pad">
-    <div class="lure-guide">✨ 在此處滑動手指<br><small>魚群會追著你的霓虹光球游！</small></div>
+    <div class="lure-guide">✨ 在此處滑動手指<br><small>魚群會追著你的流光光球游！</small></div>
     <div id="lure-dot" class="lure-dot"></div>
   </div>
 

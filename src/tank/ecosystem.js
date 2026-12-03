@@ -2,7 +2,7 @@
 // - 15 種生物（含 4 種原創東方賽博生物）進出場輪換與自訂鎖定
 // - 煉金藥水變異（⚡電弧超頻 / 👑龍王金冠 / 🌈幻彩超頻）＋星塵拖尾
 // - 兩隻變異魚相遇誕生「混色變異魚苗」並緩慢長大！
-// - 河豚膨脹、機械章魚噴霓虹墨雲、海龜換氣、螃蟹撿漏、逗魚光點追逐
+// - 河豚膨脹、機械章魚噴星光墨雲、海龜換氣、螃蟹撿漏、逗魚光點追逐
 
 import { MUTATIONS, TANK_CONFIG } from '../shared/config.js';
 import { SPECIES, drawCreature } from './fish-species.js';
@@ -263,7 +263,7 @@ export class Ecosystem {
 
       if (c.spec.habit === 'puffer' && dist < 240) {
         c.puffHold = 4.2;
-        spookedSpecies = '霓虹河豚';
+        spookedSpecies = '微光河豚';
       } else if (c.spec.habit === 'octopus' && dist < 240) {
         this.scenery.addInkCloud(c.x, c.y + 8);
         if (!spookedSpecies) spookedSpecies = '機械電子章魚';

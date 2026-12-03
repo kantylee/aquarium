@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>霓虹魚缸 Neon Aquarium</title>
+  <title>互動魚缸 Aquarium</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23020812'/%3E%3Cpath d='M48 32c-8-12-20-12-28 0 8 12 20 12 28 0zM20 32l-10-9v18z' fill='none' stroke='%235efcff' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='39' cy='29' r='2.5' fill='%23ffd15c'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles/tank.css" />
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
@@ -13,7 +13,7 @@
     <!-- 頂部極簡狀態列 -->
     <header class="hud-top">
       <div class="brand">
-        <span class="brand-title">NEON AQUARIUM</span>
+        <span class="brand-title">AQUARIUM</span>
         <button id="room-pill" class="room-pill" title="點擊複製手機餵食連結">房號 ----</button>
         <span class="conn-badge">
           <span id="conn-dot" class="dot standby"></span>
@@ -22,9 +22,10 @@
       </div>
 
       <div class="mode-switch" role="group" aria-label="顯示模式">
-        <button class="chip active" data-view-mode="full">寬屏霓虹缸</button>
+        <button class="chip active" data-view-mode="full">寬屏全景缸</button>
         <button class="chip" data-view-mode="m5">M5 CoreS3 (320×240)</button>
         <button class="chip" data-view-mode="holo">分光稜鏡鏡像</button>
+        <button id="btn-lang" class="chip lang-btn" data-no-i18n="1" title="Switch Language">🌐 EN</button>
       </div>
     </header>
 
