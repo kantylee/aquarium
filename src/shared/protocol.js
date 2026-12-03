@@ -6,7 +6,9 @@ export const MSG_TYPE = {
   TAP: 'tap',           // 手機 -> 魚缸：敲擊玻璃 { xNorm, yNorm, strength }
   LURE: 'lure',         // 手機 -> 魚缸：霓虹逗魚光點 { active, xNorm, yNorm }
   EATEN: 'eaten',       // 魚缸 -> 手機：魚吃到飼料 { species, foodType, totalEaten }
-  SPOOK: 'spook',       // 魚缸 -> 手機：河豚膨脹或受驚 { species }
+  SPOOK: 'spook',       // 魚缸 -> 手機：河豚膨脹或章魚噴墨 { species }
+  MUTATE: 'mutate',     // 魚缸 -> 手機：魚喝下煉金藥水變異 { species, mutation, label }
+  BIRTH: 'birth',       // 魚缸 -> 手機：兩條變異魚誕生混色魚苗 { species, mutation }
   PRESENCE: 'presence', // 雙端同步連線狀態
 };
 

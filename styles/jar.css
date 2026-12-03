@@ -308,23 +308,43 @@ body.embedded .sensor-btn {
   gap: 6px;
 }
 
+.pill-row.potion-grid {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
 .pill, .tool-btn {
   appearance: none;
   border: 1px solid rgba(94, 252, 255, 0.22);
   background: rgba(10, 24, 42, 0.72);
   color: #d8f4ff;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 7px 6px;
+  padding: 7px 4px;
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.pill.potion {
+  border-color: rgba(255, 88, 214, 0.36);
+  background: rgba(42, 12, 48, 0.65);
+  color: #ffd6f6;
 }
 
 .pill.active {
   border-color: #ffd15c;
-  background: rgba(255, 209, 92, 0.16);
+  background: rgba(255, 209, 92, 0.18);
   color: #fff3c4;
+  box-shadow: 0 0 10px rgba(255, 209, 92, 0.28);
+}
+
+.pill.potion.active {
+  border-color: #ff66e0;
+  background: rgba(255, 88, 214, 0.26);
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(255, 88, 214, 0.45);
 }
 
 .tool-btn.active {

@@ -1,10 +1,74 @@
-// 11 種海洋生物定義與霓虹線稿繪製
-// 特色：每種生物有專屬色彩、水層、名額權重、進食容量與動態線稿（搖尾、圓肚、河豚膨脹、燈籠魚發光誘餌）
+// 15 種海洋生物定義與霓虹線稿繪製（含 4 種原創港風／東方賽博生物＋煉金變異特效）
+// 原創生物：霓虹錦鯉、賽博金龍魚、機械電子章魚、流光水墨海龍
+// 變異特效：⚡ 電弧超頻、👑 龍王金冠、🌈 幻彩彩虹、星塵拖尾、變異魚苗縮放
 
 import { NEON_PALETTE } from '../shared/config.js';
 import { neonCircle, neonDot, neonLine, neonStroke } from './neon-draw.js';
 
 export const SPECIES = [
+  // ---- 🏮 原創港風／東方賽博系列 ----
+  {
+    id: 'koi',
+    name: '霓虹錦鯉',
+    kind: 'fish',
+    tag: '原創',
+    slots: 1,
+    palette: NEON_PALETTE.white,
+    accent: NEON_PALETTE.crimson,
+    layer: [0.22, 0.58],
+    speed: 42,
+    chaseSpeed: 96,
+    radius: 24,
+    maxFull: 4,
+    habit: 'wander',
+  },
+  {
+    id: 'arowana',
+    name: '賽博金龍魚',
+    kind: 'fish',
+    tag: '原創·大型',
+    slots: 2,
+    palette: NEON_PALETTE.gold,
+    accent: NEON_PALETTE.crimson,
+    layer: [0.16, 0.44],
+    speed: 52,
+    chaseSpeed: 112,
+    radius: 36,
+    maxFull: 5,
+    habit: 'cruiser',
+  },
+  {
+    id: 'cyber_octo',
+    name: '機械電子章魚',
+    kind: 'visitor',
+    tag: '原創',
+    slots: 1,
+    palette: NEON_PALETTE.violet,
+    accent: NEON_PALETTE.cyan,
+    layer: [0.46, 0.78],
+    speed: 28,
+    chaseSpeed: 68,
+    radius: 24,
+    maxFull: 4,
+    habit: 'octopus',
+  },
+  {
+    id: 'neon_dragon',
+    name: '流光水墨海龍',
+    kind: 'fish',
+    tag: '原創·傳說',
+    slots: 2,
+    palette: NEON_PALETTE.teal,
+    accent: NEON_PALETTE.gold,
+    layer: [0.18, 0.56],
+    speed: 56,
+    chaseSpeed: 115,
+    radius: 40,
+    maxFull: 5,
+    habit: 'cruiser',
+  },
+
+  // ---- 🌊 經典霓虹海洋生物 ----
   {
     id: 'angelfish',
     name: '神仙魚',
@@ -51,6 +115,7 @@ export const SPECIES = [
     id: 'turtle',
     name: '霓虹海龜',
     kind: 'fish',
+    tag: '大型',
     slots: 2,
     palette: NEON_PALETTE.teal,
     accent: NEON_PALETTE.lime,
@@ -65,6 +130,7 @@ export const SPECIES = [
     id: 'shark',
     name: '賽博鯊魚',
     kind: 'fish',
+    tag: '大型',
     slots: 2,
     palette: NEON_PALETTE.blue,
     accent: NEON_PALETTE.cyan,
@@ -121,6 +187,7 @@ export const SPECIES = [
     id: 'jellyfish',
     name: '發光水母',
     kind: 'visitor',
+    tag: '訪客',
     slots: 1,
     palette: NEON_PALETTE.magenta,
     accent: NEON_PALETTE.violet,
@@ -135,6 +202,7 @@ export const SPECIES = [
     id: 'seahorse',
     name: '霓虹海馬',
     kind: 'visitor',
+    tag: '訪客',
     slots: 1,
     palette: NEON_PALETTE.gold,
     accent: NEON_PALETTE.teal,
@@ -149,6 +217,7 @@ export const SPECIES = [
     id: 'crab',
     name: '沙地螃蟹',
     kind: 'visitor',
+    tag: '訪客',
     slots: 1,
     palette: NEON_PALETTE.coral,
     accent: NEON_PALETTE.amber,
@@ -161,36 +230,95 @@ export const SPECIES = [
   },
 ];
 
+function resolveRenderSpec(entity, time) {
+  const base = entity.spec;
+  if (entity.mutation === 'prism') {
+    const h1 = (time * 95 + entity.phase * 57) % 360;
+    const h2 = (h1 + 125) % 360;
+    return {
+      ...base,
+      palette: { core: `hsl(${h1}, 100%, 70%)`, glow: `hsl(${h1}, 95%, 36%)` },
+      accent: { core: `hsl(${h2}, 100%, 72%)`, glow: `hsl(${h2}, 95%, 38%)` },
+    };
+  }
+  if (entity.customPalette || entity.customAccent) {
+    return {
+      ...base,
+      palette: entity.customPalette || base.palette,
+      accent: entity.customAccent || base.accent,
+    };
+  }
+  if (entity.mutation === 'volt') {
+    return { ...base, accent: NEON_PALETTE.cyan };
+  }
+  if (entity.mutation === 'crown') {
+    return { ...base, accent: NEON_PALETTE.gold };
+  }
+  return base;
+}
+
 export function drawCreature(ctx, entity, time) {
-  const { spec, x, y, facing, phase, belly, puff, tilt } = entity;
+  const { x, y, facing, phase, belly, puff, tilt, mutation } = entity;
+  const spec = resolveRenderSpec(entity, time);
+  const scale = entity.scale ?? 1.0;
+
+  // 變異星塵尾跡（世界座標繪製）
+  if (entity.trail && entity.trail.length > 0) {
+    const tPal = mutation === 'prism'
+      ? spec.palette
+      : (mutation === 'volt' ? NEON_PALETTE.cyan : (mutation === 'crown' ? NEON_PALETTE.gold : spec.accent));
+    for (let i = 0; i < entity.trail.length; i++) {
+      const pt = entity.trail[i];
+      const a = Math.max(0, pt.life / pt.maxLife) * 0.65;
+      neonDot(ctx, tPal, pt.x, pt.y, (1.1 + a * 1.4) * scale, a);
+    }
+  }
+
   const wag = Math.sin(time * 7.5 + phase);
   const slowWag = Math.sin(time * 3.4 + phase);
 
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(scale, scale);
 
-  if (spec.id !== 'jellyfish' && spec.id !== 'crab' && spec.id !== 'seahorse') {
+  if (spec.id !== 'jellyfish' && spec.id !== 'crab' && spec.id !== 'seahorse' && spec.id !== 'cyber_octo') {
     ctx.rotate(tilt || 0);
   }
-  if (spec.id !== 'jellyfish' && spec.id !== 'crab') {
+  if (spec.id !== 'jellyfish' && spec.id !== 'crab' && spec.id !== 'cyber_octo') {
     ctx.scale(facing, 1);
   }
 
   switch (spec.id) {
-    case 'angelfish': drawAngelfish(ctx, spec, wag, belly); break;
-    case 'clownfish': drawClownfish(ctx, spec, wag, belly); break;
-    case 'puffer':    drawPuffer(ctx, spec, wag, belly, puff); break;
-    case 'turtle':    drawTurtle(ctx, spec, slowWag); break;
-    case 'shark':     drawShark(ctx, spec, wag, belly); break;
-    case 'goldfish':  drawGoldfish(ctx, spec, wag, belly); break;
-    case 'angler':    drawAngler(ctx, spec, wag, belly, time, phase); break;
-    case 'tetras':    drawTetras(ctx, spec, time, phase); break;
-    case 'jellyfish': drawJellyfish(ctx, spec, time, phase); break;
-    case 'seahorse':  drawSeahorse(ctx, spec, slowWag); break;
-    case 'crab':      drawCrab(ctx, spec, time, phase, entity.vx); break;
+    case 'koi':         drawKoi(ctx, spec, wag, belly); break;
+    case 'arowana':     drawArowana(ctx, spec, wag, belly); break;
+    case 'cyber_octo':  drawCyberOcto(ctx, spec, time, phase); break;
+    case 'neon_dragon': drawNeonDragon(ctx, spec, time, phase); break;
+    case 'angelfish':   drawAngelfish(ctx, spec, wag, belly); break;
+    case 'clownfish':   drawClownfish(ctx, spec, wag, belly); break;
+    case 'puffer':      drawPuffer(ctx, spec, wag, belly, puff); break;
+    case 'turtle':      drawTurtle(ctx, spec, slowWag); break;
+    case 'shark':       drawShark(ctx, spec, wag, belly); break;
+    case 'goldfish':    drawGoldfish(ctx, spec, wag, belly); break;
+    case 'angler':      drawAngler(ctx, spec, wag, belly, time, phase); break;
+    case 'tetras':      drawTetras(ctx, spec, time, phase); break;
+    case 'jellyfish':   drawJellyfish(ctx, spec, time, phase); break;
+    case 'seahorse':    drawSeahorse(ctx, spec, slowWag); break;
+    case 'crab':        drawCrab(ctx, spec, time, phase, entity.vx); break;
   }
 
-  // 吃飽愛心/閃星指示（淡淡一閃）
+  // ---- 🧬 煉金變異疊加視覺特效 ----
+  if (mutation === 'volt') {
+    drawVoltAura(ctx, spec.radius, time, phase);
+  } else if (mutation === 'crown') {
+    drawCrownAura(ctx, spec.radius, time, phase);
+  } else if (mutation === 'prism') {
+    // 幻彩雙光點環繞
+    const a1 = time * 4.2 + phase;
+    const r = spec.radius * 0.92;
+    neonDot(ctx, spec.palette, Math.cos(a1) * r, Math.sin(a1) * r * 0.65, 1.8, 0.9);
+    neonDot(ctx, spec.accent, Math.cos(a1 + Math.PI) * r, Math.sin(a1 + Math.PI) * r * 0.65, 1.8, 0.9);
+  }
+
   if (entity.happyTimer > 0) {
     const a = Math.min(1, entity.happyTimer);
     const lift = (1.1 - entity.happyTimer) * 14;
@@ -200,9 +328,252 @@ export function drawCreature(ctx, entity, time) {
   ctx.restore();
 }
 
+function drawVoltAura(ctx, r, time, phase) {
+  // 2 道跳躍電弧折線
+  const tick = Math.floor(time * 14 + phase * 3);
+  for (let k = 0; k < 2; k++) {
+    const baseAng = ((tick * 1.9 + k * 3.1) % (Math.PI * 2));
+    const x0 = Math.cos(baseAng) * (r * 0.72);
+    const y0 = Math.sin(baseAng) * (r * 0.55);
+    const x2 = Math.cos(baseAng + 0.95) * (r * 0.95);
+    const y2 = Math.sin(baseAng + 0.95) * (r * 0.72);
+    const xm = (x0 + x2) * 0.5 + Math.sin(tick * 7 + k) * 6;
+    const ym = (y0 + y2) * 0.5 + Math.cos(tick * 5 + k) * 6;
+    neonStroke(ctx, NEON_PALETTE.cyan, (c) => {
+      c.moveTo(x0, y0);
+      c.lineTo(xm, ym);
+      c.lineTo(x2, y2);
+    }, 1.05, 0.85);
+  }
+}
+
+function drawCrownAura(ctx, r, time, phase) {
+  const bob = Math.sin(time * 4.5 + phase) * 2.2;
+  const cy = -Math.max(15, r * 0.68) - 7 + bob;
+  const cx = 6;
+  neonStroke(ctx, NEON_PALETTE.gold, (c) => {
+    c.moveTo(cx - 8, cy + 5);
+    c.lineTo(cx - 9, cy - 3);
+    c.lineTo(cx - 3, cy + 1);
+    c.lineTo(cx, cy - 6);
+    c.lineTo(cx + 3, cy + 1);
+    c.lineTo(cx + 9, cy - 3);
+    c.lineTo(cx + 8, cy + 5);
+    c.closePath();
+  }, 1.25, 0.95);
+  neonDot(ctx, NEON_PALETTE.crimson, cx, cy - 6.5, 1.3, 0.95);
+}
+
+// ---------- 🏮 4 種原創東方賽博生物繪製 ----------
+
+function drawKoi(ctx, s, wag, belly) {
+  const b = belly * 4.2;
+  // 優雅修長錦鯉體態
+  neonStroke(ctx, s.palette, (c) => {
+    c.moveTo(26, 0);
+    c.quadraticCurveTo(14, -12, -4, -9);
+    c.quadraticCurveTo(-18, -5, -24, 0);
+    c.quadraticCurveTo(-17, 7 + b * 0.6, -2, 10 + b);
+    c.quadraticCurveTo(14, 11 + b, 26, 0);
+  }, 1.75);
+
+  // 飄逸蝴蝶紗尾
+  neonStroke(ctx, s.palette, (c) => {
+    c.moveTo(-23, 0);
+    c.quadraticCurveTo(-34, -15 + wag * 5, -42, -10 + wag * 7);
+    c.quadraticCurveTo(-34, wag * 4, -41, 11 + wag * 7);
+    c.quadraticCurveTo(-33, 14 + wag * 4, -23, 0);
+  }, 1.4, 0.92);
+
+  // 招牌紅白錦鯉丹頂＋背斑（霓虹洋紅／朱紅）
+  neonStroke(ctx, s.accent, (c) => {
+    c.ellipse(14, -3, 5.5, 3.8, -0.15, 0, Math.PI * 2);
+  }, 1.35, 0.95);
+  neonStroke(ctx, s.accent, (c) => {
+    c.moveTo(2, -9);
+    c.quadraticCurveTo(-5, -2, -13, -6);
+    c.moveTo(-6, 7 + b * 0.7);
+    c.quadraticCurveTo(-12, 2, -17, 4);
+  }, 1.45, 0.9);
+
+  // 雙長錦鯉鬚＋流暢胸鰭
+  neonStroke(ctx, NEON_PALETTE.gold, (c) => {
+    c.moveTo(25, 2);
+    c.quadraticCurveTo(30, 8, 27, 13 + wag * 1.5);
+    c.moveTo(24, 3);
+    c.quadraticCurveTo(27, 9, 23, 12);
+  }, 1.1, 0.85);
+  neonStroke(ctx, s.accent, (c) => {
+    c.moveTo(9, 7 + b * 0.6);
+    c.quadraticCurveTo(4, 18 + wag * 2, -4, 15 + b * 0.4);
+  }, 1.2, 0.8);
+
+  neonDot(ctx, NEON_PALETTE.gold, 19, -2.5, 2.0);
+}
+
+function drawArowana(ctx, s, wag, belly) {
+  const b = belly * 3.8;
+  // 霸氣修長金龍魚身形（翹吻平背）
+  neonStroke(ctx, s.palette, (c) => {
+    c.moveTo(40, -5);
+    c.lineTo(18, -9);
+    c.lineTo(-24, -8);
+    c.lineTo(-34, -2 + wag * 3);
+    c.lineTo(-46, -11 + wag * 5);
+    c.quadraticCurveTo(-41, wag * 4, -46, 11 + wag * 5);
+    c.lineTo(-34, 4 + wag * 3);
+    c.quadraticCurveTo(-14, 11 + b, 18, 10 + b);
+    c.quadraticCurveTo(33, 8, 40, -5);
+  }, 1.85);
+
+  // 招牌後位長背鰭與臀鰭（霓虹朱紅流光）
+  neonStroke(ctx, s.accent, (c) => {
+    c.moveTo(-8, -8.5);
+    c.quadraticCurveTo(-22, -18 + wag * 2, -33, -7 + wag * 2.5);
+    c.moveTo(-6, 9 + b * 0.6);
+    c.quadraticCurveTo(-20, 19 + wag * 2, -33, 6 + wag * 2.5);
+  }, 1.35, 0.92);
+
+  // 龍魚招牌雙前觸鬚
+  neonStroke(ctx, s.accent, (c) => {
+    c.moveTo(39, -4);
+    c.quadraticCurveTo(47, -9, 49, -3 + wag * 2);
+    c.moveTo(38, -2);
+    c.quadraticCurveTo(45, -4, 46, 2 + wag * 2);
+  }, 1.25, 0.95);
+
+  // 幾何賽博金鱗紋路
+  neonStroke(ctx, s.palette, (c) => {
+    for (let x = 14; x >= -20; x -= 9) {
+      c.moveTo(x, -4);
+      c.lineTo(x - 4, 0);
+      c.lineTo(x, 4);
+    }
+  }, 0.95, 0.58);
+
+  // 銳利長胸鰭＋龍眼
+  neonStroke(ctx, s.palette, (c) => {
+    c.moveTo(18, 7 + b * 0.5);
+    c.lineTo(2, 22 + wag * 2);
+    c.lineTo(8, 9 + b * 0.5);
+  }, 1.35);
+  neonDot(ctx, NEON_PALETTE.crimson, 31, -3, 2.2);
+}
+
+function drawCyberOcto(ctx, s, time, phase) {
+  const pulse = Math.sin(time * 3.4 + phase);
+  const rx = 16 - pulse * 1.6;
+  const ry = 15 + pulse * 1.8;
+
+  // 圓頂賽博機械章魚頭罩
+  neonStroke(ctx, s.palette, (c) => {
+    c.ellipse(0, -6, rx, ry, 0, Math.PI * 0.85, Math.PI * 0.15, false);
+    c.quadraticCurveTo(0, 6, -rx * 0.88, 1);
+  }, 1.8);
+
+  // 頭頂賽博線條天線環
+  neonStroke(ctx, s.accent, (c) => {
+    c.ellipse(0, -14, rx * 0.52, 4, 0, Math.PI, 0);
+  }, 1.15, 0.85);
+
+  // 發光雙眼（機械感測器護目鏡）
+  neonCircle(ctx, s.accent, -6, -4, 3.2, 1.3);
+  neonCircle(ctx, s.accent, 6, -4, 3.2, 1.3);
+  neonDot(ctx, NEON_PALETTE.white, -6, -4, 1.2);
+  neonDot(ctx, NEON_PALETTE.white, 6, -4, 1.2);
+
+  // 6 條律動霓虹觸手
+  for (let i = 0; i < 6; i++) {
+    const ratio = (i / 5) - 0.5;
+    const sx = ratio * 22;
+    const len = 26 + (1 - Math.abs(ratio)) * 8;
+    neonStroke(ctx, i % 2 === 0 ? s.palette : s.accent, (c) => {
+      c.moveTo(sx, 4);
+      for (let k = 1; k <= 5; k++) {
+        const t = k / 5;
+        const sway = Math.sin(time * 4.8 + phase + i * 0.9 - t * 3.1) * (8 * t);
+        c.lineTo(sx + ratio * 16 * t + sway, 4 + len * t);
+      }
+    }, 1.3, 0.88);
+  }
+}
+
+function drawNeonDragon(ctx, s, time, phase) {
+  // 東方流光水墨海龍：7 節正弦波 S 型蜿蜒身軀
+  const segs = 7;
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const px = 28 - i * 11;
+    const py = Math.sin(time * 5.2 + phase - i * 0.72) * (5 + i * 1.15);
+    pts.push([px, py]);
+  }
+
+  // 主龍脊線（雙條平行流光體）
+  neonStroke(ctx, s.palette, (c) => {
+    c.moveTo(pts[0][0], pts[0][1] - 4.5);
+    for (let i = 1; i <= segs; i++) {
+      const half = Math.max(1.5, 5.5 - i * 0.55);
+      c.lineTo(pts[i][0], pts[i][1] - half);
+    }
+    for (let i = segs; i >= 0; i--) {
+      const half = Math.max(1.5, 5.5 - i * 0.55);
+      c.lineTo(pts[i][0], pts[i][1] + half);
+    }
+    c.closePath();
+  }, 1.7);
+
+  // 發光金色背脊火鰭
+  neonStroke(ctx, s.accent, (c) => {
+    for (let i = 1; i < segs; i++) {
+      const [px, py] = pts[i];
+      c.moveTo(px + 2, py - 4);
+      c.lineTo(px - 3, py - 11);
+      c.lineTo(px - 6, py - 4);
+    }
+  }, 1.15, 0.9);
+
+  // 龍首、龍角與飄逸長龍鬚
+  const [hx, hy] = pts[0];
+  neonStroke(ctx, s.palette, (c) => {
+    c.moveTo(hx, hy - 5);
+    c.lineTo(hx + 14, hy - 3);
+    c.lineTo(hx + 16, hy + 2);
+    c.lineTo(hx + 3, hy + 5);
+  }, 1.7);
+
+  // 鹿角型霓虹龍角
+  neonStroke(ctx, s.accent, (c) => {
+    c.moveTo(hx + 2, hy - 5);
+    c.lineTo(hx - 6, hy - 15);
+    c.lineTo(hx - 11, hy - 13);
+    c.moveTo(hx - 4, hy - 12);
+    c.lineTo(hx - 2, hy - 18);
+  }, 1.25, 0.95);
+
+  // 雙長龍鬚隨水飄揚
+  const wFlow = Math.sin(time * 6 + phase) * 4;
+  neonStroke(ctx, s.accent, (c) => {
+    c.moveTo(hx + 14, hy + 1);
+    c.quadraticCurveTo(hx + 24, hy + 7 + wFlow, hx + 18, hy + 15 + wFlow);
+    c.moveTo(hx + 13, hy - 2);
+    c.quadraticCurveTo(hx + 22, hy - 8 - wFlow * 0.6, hx + 27, hy - 4);
+  }, 1.1, 0.9);
+
+  // 尾端霓虹火球尾焰
+  const [tx, ty] = pts[segs];
+  neonStroke(ctx, s.accent, (c) => {
+    c.moveTo(tx, ty);
+    c.quadraticCurveTo(tx - 9, ty - 7, tx - 16, ty + wFlow * 0.7);
+    c.quadraticCurveTo(tx - 9, ty + 7, tx, ty);
+  }, 1.3, 0.9);
+
+  neonDot(ctx, NEON_PALETTE.crimson, hx + 8, hy - 1.5, 2.2);
+}
+
+// ---------- 🌊 經典 11 種海洋生物 ----------
+
 function drawAngelfish(ctx, s, wag, belly) {
   const b = belly * 4.5;
-  // 菱形高身軀 + 飄逸背腹鰭
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(22, 0);
     c.quadraticCurveTo(8, -14, -6, -34 + wag * 3);
@@ -211,7 +582,6 @@ function drawAngelfish(ctx, s, wag, belly) {
     c.quadraticCurveTo(8, 14 + b, 22, 0);
   }, 1.7);
 
-  // 尾鰭
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(-17, 0);
     c.lineTo(-29, -9 + wag * 4);
@@ -219,16 +589,13 @@ function drawAngelfish(ctx, s, wag, belly) {
     c.closePath();
   }, 1.4);
 
-  // 霓虹條紋
   neonLine(ctx, s.accent, 6, -13, 5, 13 + b * 0.7, 1.3, 0.85);
   neonLine(ctx, s.accent, -4, -20, -5, 20 + b * 0.6, 1.3, 0.85);
-  // 眼睛
   neonDot(ctx, NEON_PALETTE.white, 13, -2, 2.0);
 }
 
 function drawClownfish(ctx, s, wag, belly) {
   const b = belly * 4.2;
-  // 圓潤身體
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(18, 0);
     c.quadraticCurveTo(10, -11, -4, -10);
@@ -237,7 +604,6 @@ function drawClownfish(ctx, s, wag, belly) {
     c.quadraticCurveTo(11, 11 + b, 18, 0);
   }, 1.7);
 
-  // 圓尾鰭與背鰭
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(-17, 0);
     c.quadraticCurveTo(-27, -10 + wag * 3.5, -26, wag * 2.5);
@@ -248,7 +614,6 @@ function drawClownfish(ctx, s, wag, belly) {
     c.quadraticCurveTo(-3, -18, -11, -9);
   }, 1.2);
 
-  // 招牌白霓虹條紋
   neonStroke(ctx, s.accent, (c) => {
     c.moveTo(7, -8.5);
     c.quadraticCurveTo(5, 0, 6.5, 9 + b * 0.7);
@@ -264,29 +629,22 @@ function drawPuffer(ctx, s, wag, belly, puff) {
   const rx = 16 + p * 11 + belly * 2.5;
   const ry = 13 + p * 13 + belly * 4.0;
 
-  // 圓滾身體
   neonStroke(ctx, s.palette, (c) => {
     c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
   }, 1.8);
 
-  // 受驚膨脹時冒出霓虹小刺！
   if (p > 0.08) {
     const spikeCount = 12;
     const spikeLen = 4 + p * 8;
     neonStroke(ctx, s.accent, (c) => {
       for (let i = 0; i < spikeCount; i++) {
         const a = (Math.PI * 2 * i) / spikeCount;
-        const x1 = Math.cos(a) * rx;
-        const y1 = Math.sin(a) * ry;
-        const x2 = Math.cos(a) * (rx + spikeLen);
-        const y2 = Math.sin(a) * (ry + spikeLen);
-        c.moveTo(x1, y1);
-        c.lineTo(x2, y2);
+        c.moveTo(Math.cos(a) * rx, Math.sin(a) * ry);
+        c.lineTo(Math.cos(a) * (rx + spikeLen), Math.sin(a) * (ry + spikeLen));
       }
     }, 1.3, Math.min(1, p * 1.4));
   }
 
-  // 小尾鰭 + 小胸鰭
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(-rx, 0);
     c.lineTo(-rx - 9, -6 + wag * 3);
@@ -299,14 +657,12 @@ function drawPuffer(ctx, s, wag, belly, puff) {
     c.quadraticCurveTo(-9, 6 + wag * 2.5, -5, 10);
   }, 1.1, 0.85);
 
-  // 呆萌大眼 + 嘟嘟嘴
   neonCircle(ctx, NEON_PALETTE.white, rx * 0.45, -ry * 0.25, 2.8 + p * 0.8, 1.2);
   neonDot(ctx, NEON_PALETTE.white, rx * 0.50, -ry * 0.25, 1.1);
   neonLine(ctx, s.accent, rx - 1, 2, rx + 3, 2, 1.4);
 }
 
 function drawTurtle(ctx, s, slowWag) {
-  // 龜殼（拱背）
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(16, 3);
     c.quadraticCurveTo(6, -18, -18, -10);
@@ -314,14 +670,12 @@ function drawTurtle(ctx, s, slowWag) {
     c.lineTo(16, 3);
   }, 1.8);
 
-  // 六邊形霓虹甲紋
   neonStroke(ctx, s.accent, (c) => {
     c.moveTo(-12, -10); c.lineTo(-4, -4); c.lineTo(6, -6);
     c.moveTo(-4, -4); c.lineTo(-5, 3);
     c.moveTo(6, -6); c.lineTo(8, 3);
   }, 1.1, 0.78);
 
-  // 頭頸
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(16, -2);
     c.quadraticCurveTo(28, -9, 31, -2);
@@ -329,7 +683,6 @@ function drawTurtle(ctx, s, slowWag) {
   }, 1.5);
   neonDot(ctx, NEON_PALETTE.white, 26, -3, 1.8);
 
-  // 前後划水鰭（慢拍動）
   const flap = slowWag * 9;
   neonStroke(ctx, s.accent, (c) => {
     c.moveTo(10, 4);
@@ -344,21 +697,19 @@ function drawTurtle(ctx, s, slowWag) {
 
 function drawShark(ctx, s, wag, belly) {
   const b = belly * 4.5;
-  // 流線型鯊魚身 + 招牌高背鰭
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(42, 1);
     c.quadraticCurveTo(22, -13, 4, -12);
-    c.lineTo(-4, -28); // 背鰭尖
+    c.lineTo(-4, -28);
     c.quadraticCurveTo(-8, -14, -14, -10);
     c.lineTo(-34, -4 + wag * 3);
-    c.lineTo(-48, -17 + wag * 6); // 新月尾上葉
-    c.quadraticCurveTo(-40, 0 + wag * 4, -45, 14 + wag * 6); // 尾下葉
+    c.lineTo(-48, -17 + wag * 6);
+    c.quadraticCurveTo(-40, 0 + wag * 4, -45, 14 + wag * 6);
     c.lineTo(-33, 4 + wag * 3);
     c.quadraticCurveTo(-12, 12 + b, 12, 11 + b);
     c.quadraticCurveTo(28, 9, 42, 1);
   }, 1.85);
 
-  // 胸鰭 + 腮裂 + 銳利眼
   neonStroke(ctx, s.accent, (c) => {
     c.moveTo(12, 7 + b * 0.5);
     c.lineTo(-2, 23 + b * 0.4);
@@ -378,7 +729,6 @@ function drawShark(ctx, s, wag, belly) {
 
 function drawGoldfish(ctx, s, wag, belly) {
   const b = belly * 4.5;
-  // 圓鼓身軀
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(18, 0);
     c.quadraticCurveTo(8, -13, -8, -10);
@@ -387,7 +737,6 @@ function drawGoldfish(ctx, s, wag, belly) {
     c.quadraticCurveTo(12, 11 + b, 18, 0);
   }, 1.7);
 
-  // 雙層飄逸紗尾
   neonStroke(ctx, s.accent, (c) => {
     c.moveTo(-16, 0);
     c.quadraticCurveTo(-26, -16 + wag * 5, -36, -12 + wag * 7);
@@ -395,7 +744,6 @@ function drawGoldfish(ctx, s, wag, belly) {
     c.quadraticCurveTo(-26, 16 + wag * 5, -16, 2);
   }, 1.4, 0.92);
 
-  // 高背鰭
   neonStroke(ctx, s.accent, (c) => {
     c.moveTo(5, -11);
     c.quadraticCurveTo(-4, -21, -12, -9);
@@ -406,7 +754,6 @@ function drawGoldfish(ctx, s, wag, belly) {
 
 function drawAngler(ctx, s, wag, belly, time, phase) {
   const b = belly * 4;
-  // 深海奇異大頭身形
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(18, -4);
     c.quadraticCurveTo(6, -18, -12, -12);
@@ -417,13 +764,11 @@ function drawAngler(ctx, s, wag, belly, time, phase) {
     c.lineTo(18, -4);
   }, 1.8);
 
-  // 小尖牙
   neonStroke(ctx, NEON_PALETTE.white, (c) => {
     c.moveTo(15, 2); c.lineTo(17, -1);
     c.moveTo(18, 4); c.lineTo(20, 1);
   }, 1.0, 0.9);
 
-  // 尾鰭
   neonStroke(ctx, s.palette, (c) => {
     c.moveTo(-22, 0);
     c.lineTo(-31, -8 + wag * 3.5);
@@ -431,7 +776,6 @@ function drawAngler(ctx, s, wag, belly, time, phase) {
     c.closePath();
   }, 1.3);
 
-  // 頭頂發光釣竿與閃爍誘餌 (Esca)
   const bob = Math.sin(time * 4.5 + phase) * 3;
   const lureX = 29;
   const lureY = -8 + bob;
@@ -447,19 +791,12 @@ function drawAngler(ctx, s, wag, belly, time, phase) {
 }
 
 function drawTetras(ctx, s, time, phase) {
-  // 4 隻同步游動的小霓虹燈魚
-  const offsets = [
-    [0, 0],
-    [-16, -11],
-    [-14, 11],
-    [-30, -2],
-  ];
+  const offsets = [[0, 0], [-16, -11], [-14, 11], [-30, -2]];
   offsets.forEach(([ox, oy], idx) => {
     const w = Math.sin(time * 10 + phase + idx * 1.3) * 2.2;
     const dy = Math.sin(time * 3.2 + idx * 1.7) * 2.5;
     const x = ox;
     const y = oy + dy;
-    // 上半身電光藍
     neonStroke(ctx, s.palette, (c) => {
       c.moveTo(x + 9, y);
       c.quadraticCurveTo(x + 2, y - 4.5, x - 7, y);
@@ -467,7 +804,6 @@ function drawTetras(ctx, s, time, phase) {
       c.moveTo(x - 7, y);
       c.lineTo(x - 12, y + 3.5 + w);
     }, 1.3);
-    // 下半身霓虹紅線
     neonLine(ctx, s.accent, x + 5, y + 2, x - 6, y + 2, 1.2, 0.9);
     neonDot(ctx, NEON_PALETTE.white, x + 5.5, y - 0.8, 1.1);
   });
@@ -478,19 +814,16 @@ function drawJellyfish(ctx, s, time, phase) {
   const rx = 18 - pulse * 2.5;
   const ry = 14 + pulse * 2.2;
 
-  // 傘蓋
   neonStroke(ctx, s.palette, (c) => {
     c.ellipse(0, 0, rx, ry, 0, Math.PI, 0);
     c.quadraticCurveTo(rx * 0.5, 4, 0, 1);
     c.quadraticCurveTo(-rx * 0.5, 4, -rx, 0);
   }, 1.7);
 
-  // 內傘光環
   neonStroke(ctx, s.accent, (c) => {
     c.ellipse(0, -2, rx * 0.55, ry * 0.5, 0, Math.PI, 0);
   }, 1.1, 0.7);
 
-  // 5 條飄逸觸鬚
   for (let i = -2; i <= 2; i++) {
     const sx = i * (rx * 0.34);
     const len = 28 + (2 - Math.abs(i)) * 7;
@@ -506,18 +839,16 @@ function drawJellyfish(ctx, s, time, phase) {
 }
 
 function drawSeahorse(ctx, s, slowWag) {
-  // 經典 S 型直立身軀與捲曲尾巴
   neonStroke(ctx, s.palette, (c) => {
-    c.moveTo(11, -13); // 長吻部
+    c.moveTo(11, -13);
     c.lineTo(4, -14);
-    c.quadraticCurveTo(1, -20, -4, -16); // 頭頂
-    c.quadraticCurveTo(-8, -10, -4, -4); // 頸彎
-    c.quadraticCurveTo(7, 4, 0, 14);     // 凸肚
-    c.quadraticCurveTo(-5, 22, 2, 26);   // 捲尾
+    c.quadraticCurveTo(1, -20, -4, -16);
+    c.quadraticCurveTo(-8, -10, -4, -4);
+    c.quadraticCurveTo(7, 4, 0, 14);
+    c.quadraticCurveTo(-5, 22, 2, 26);
     c.quadraticCurveTo(7, 25, 5, 20);
   }, 1.65);
 
-  // 背鰭微顫
   neonStroke(ctx, s.accent, (c) => {
     c.moveTo(-5, -2);
     c.quadraticCurveTo(-13 + slowWag * 2.5, 2, -6, 7);
@@ -530,12 +861,10 @@ function drawCrab(ctx, s, time, phase, vx) {
   const walk = Math.abs(vx || 0) > 2 ? Math.sin(time * 16 + phase) : Math.sin(time * 2.5 + phase) * 0.25;
   const pinch = Math.sin(time * 4.5 + phase) * 2.5;
 
-  // 甲殼
   neonStroke(ctx, s.palette, (c) => {
     c.ellipse(0, 0, 14, 9, 0, 0, Math.PI * 2);
   }, 1.7);
 
-  // 兩支高舉大螯
   for (const dir of [-1, 1]) {
     neonStroke(ctx, s.accent, (c) => {
       c.moveTo(dir * 10, -5);
@@ -546,7 +875,6 @@ function drawCrab(ctx, s, time, phase, vx) {
     }, 1.45);
   }
 
-  // 左右各 3 隻步足
   for (const dir of [-1, 1]) {
     for (let k = 0; k < 3; k++) {
       const lift = ((k + (dir > 0 ? 1 : 0)) % 2 === 0 ? walk : -walk) * 3.5;
@@ -560,7 +888,6 @@ function drawCrab(ctx, s, time, phase, vx) {
     }
   }
 
-  // 突出小眼柄
   neonLine(ctx, s.accent, -5, -8, -6, -13, 1.2);
   neonLine(ctx, s.accent, 5, -8, 6, -13, 1.2);
   neonDot(ctx, NEON_PALETTE.white, -6, -14, 1.6);

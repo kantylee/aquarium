@@ -1,10 +1,10 @@
 // 魚缸微型生態系統 AI：
-// - 名額與進出場輪換（畫面永遠維持 4~6 隻錯開水層、不擁擠）
-// - 覓食搶食、飽腹圓肚與消化機制
-// - 群體避讓（平時互相禮讓，搶食時允許熱鬧圍上去）
-// - 個性習性（小丑魚守海葵、海龜浮水面換氣、河豚敲缸膨脹、螃蟹沙底撿漏、追逐逗魚光點）
+// - 15 種生物（含 4 種原創東方賽博生物）進出場輪換與自訂鎖定
+// - 煉金藥水變異（⚡電弧超頻 / 👑龍王金冠 / 🌈幻彩超頻）＋星塵拖尾
+// - 兩隻變異魚相遇誕生「混色變異魚苗」並緩慢長大！
+// - 河豚膨脹、機械章魚噴霓虹墨雲、海龜換氣、螃蟹撿漏、逗魚光點追逐
 
-import { TANK_CONFIG } from '../shared/config.js';
+import { MUTATIONS, TANK_CONFIG } from '../shared/config.js';
 import { SPECIES, drawCreature } from './fish-species.js';
 
 export class Ecosystem {
@@ -13,15 +13,19 @@ export class Ecosystem {
     this.food = foodSystem;
     this.onFishAte = callbacks.onFishAte || (() => {});
     this.onSpook = callbacks.onSpook || (() => {});
+    this.onMutate = callbacks.onMutate || (() => {});
+    this.onBirth = callbacks.onBirth || (() => {});
+
     this.creatures = [];
     this.totalEaten = 0;
     this.spawnTimer = 1.5;
+    this.breedCooldown = 8.0;
     this.autoRotate = true;
     this.maxCreatures = 14;
     this.enabledSpecies = new Set(SPECIES.map((s) => s.id));
 
-    // 啟動時先放一組視覺豐富、互不重疊的首發陣容
-    const starterIds = ['angelfish', 'clownfish', 'puffer', 'goldfish', 'jellyfish', 'crab'];
+    // 首發陣容展示港風賽博原創角色＋經典角色
+    const starterIds = ['koi', 'arowana', 'puffer', 'cyber_octo', 'clownfish', 'crab'];
     for (const id of starterIds) {
       this._spawnById(id, true);
     }
@@ -45,7 +49,6 @@ export class Ecosystem {
     if (this.autoRotate) {
       this.spawnTimer = 1.0;
     } else {
-      // 鎖定自訂陣容時，取消原本準備離場的魚
       for (const c of this.creatures) {
         if (!c.manualLeave) c.leaving = false;
       }
@@ -63,7 +66,6 @@ export class Ecosystem {
   }
 
   removeSpecies(id) {
-    // 找一隻尚未離場的該魚種，優雅游出螢幕
     const target = this.creatures.find((c) => c.spec.id === id && !c.leaving);
     if (!target) return false;
     target.leaving = true;
@@ -73,7 +75,6 @@ export class Ecosystem {
   }
 
   applyPreset(speciesIds, { lockCustom = true } = {}) {
-    // 先把目前所有魚優雅請出，再讓新陣容陸續游進來
     for (const c of this.creatures) {
       c.leaving = true;
       c.manualLeave = true;
@@ -104,7 +105,7 @@ export class Ecosystem {
     return this.getActiveCreatures().reduce((sum, c) => sum + c.spec.slots, 0);
   }
 
-  _spawnById(id, insideTank = false) {
+  _spawnById(id, insideTank = false, overrides = {}) {
     const spec = SPECIES.find((s) => s.id === id);
     if (!spec) return null;
 
@@ -114,16 +115,16 @@ export class Ecosystem {
     const span = Math.max(120, waterBot - waterTop);
 
     const fromLeft = Math.random() < 0.5;
-    let x = insideTank
+    let x = overrides.x ?? (insideTank
       ? 70 + Math.random() * Math.max(120, w - 140)
-      : (fromLeft ? -spec.radius - 28 : w + spec.radius + 28);
-    let y = waterTop + (spec.layer[0] + Math.random() * (spec.layer[1] - spec.layer[0])) * span;
+      : (fromLeft ? -spec.radius - 28 : w + spec.radius + 28));
+    let y = overrides.y ?? (waterTop + (spec.layer[0] + Math.random() * (spec.layer[1] - spec.layer[0])) * span);
 
     if (spec.habit === 'crab') {
       y = this.scenery.getSandY(x) - 10;
-    } else if (spec.habit === 'anemone' && insideTank) {
+    } else if (spec.habit === 'anemone' && insideTank && overrides.x == null) {
       x = this.scenery.anemone.x + (Math.random() - 0.5) * 90;
-    } else if (spec.habit === 'seahorse' && insideTank) {
+    } else if (spec.habit === 'seahorse' && insideTank && overrides.x == null) {
       x = w * 0.14 + (Math.random() - 0.5) * 40;
     }
 
@@ -137,22 +138,30 @@ export class Ecosystem {
       vy: 0,
       facing: dir,
       tilt: 0,
+      scale: overrides.scale ?? 1.0,
+      targetScale: overrides.targetScale ?? 1.0,
+      mutation: overrides.mutation ?? null, // 'volt' | 'crown' | 'prism' | null
+      customPalette: overrides.customPalette ?? null,
+      customAccent: overrides.customAccent ?? null,
+      trail: [],
+      trailTimer: 0,
       phase: Math.random() * Math.PI * 2,
-      targetX: 80 + Math.random() * (w - 160),
+      targetX: 80 + Math.random() * Math.max(120, w - 160),
       targetY: y,
       retargetTimer: 1.5 + Math.random() * 3.5,
-      stayTimer: 26 + Math.random() * 36, // 停留一段時間後優雅游離換班
+      stayTimer: 32 + Math.random() * 40,
       leaving: false,
+      manualLeave: false,
       leaveDir: Math.random() < 0.5 ? 1 : -1,
       eatenCount: 0,
-      belly: 0,           // 0 ~ 1（吃飽肚子變圓）
+      belly: 0,
       digestTimer: 0,
-      puff: 0,            // 河豚膨脹度 0 ~ 1
+      puff: 0,
       puffHold: 0,
-      breathTimer: 12 + Math.random() * 14, // 海龜換氣倒數
+      breathTimer: 12 + Math.random() * 14,
       breathing: false,
       spookTimer: 0,
-      happyTimer: 0,
+      happyTimer: overrides.happyTimer ?? 0,
     };
 
     this.creatures.push(creature);
@@ -174,9 +183,78 @@ export class Ecosystem {
     this._spawnById(pick.id, false);
   }
 
+  _handleEat(c, foodItem) {
+    const s = c.spec;
+    foodItem.eaten = true;
+    c.eatenCount = Math.min(s.maxFull, c.eatenCount + 1);
+    c.digestTimer = 0;
+    c.happyTimer = 1.2;
+    this.totalEaten += 1;
+
+    if (foodItem.type.isPotion && foodItem.type.mutation) {
+      const mutId = foodItem.type.mutation;
+      const mut = MUTATIONS[mutId];
+      c.mutation = mutId;
+      // 喝藥水延長停留時間，讓玩家盡情欣賞變異魚！
+      c.stayTimer = Math.max(c.stayTimer, 95);
+      this.food.spawnEatSparkle(foodItem.x, foodItem.y, mut.palette, 14);
+      this.scenery.addShockwave(c.x, c.y, 0.85, mut.palette);
+      this.onMutate(s.name, mutId, `${mut.badge} ${mut.name}`);
+    } else {
+      this.food.spawnEatSparkle(foodItem.x, foodItem.y, s.palette, 6);
+    }
+
+    this.scenery.spawnBubble(c.x + c.facing * 10, c.y - 4, 2.0);
+    this.onFishAte(s.name, foodItem.type.id, this.totalEaten);
+  }
+
+  _tryMutantBreeding(dt) {
+    this.breedCooldown = Math.max(0, this.breedCooldown - dt);
+    if (this.breedCooldown > 0) return;
+
+    const active = this.getActiveCreatures();
+    if (active.length >= this.maxCreatures) return;
+
+    const mutated = active.filter((c) => c.mutation && c.scale >= 0.9 && c.spec.habit !== 'crab');
+    if (mutated.length < 2) return;
+
+    for (let i = 0; i < mutated.length; i++) {
+      for (let j = i + 1; j < mutated.length; j++) {
+        const a = mutated[i];
+        const b = mutated[j];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < 52) {
+          this.breedCooldown = 22.0;
+          const midX = (a.x + b.x) * 0.5;
+          const midY = (a.y + b.y) * 0.5;
+          const parentSpec = Math.random() < 0.5 ? a.spec : b.spec;
+          const babyMut = a.mutation === b.mutation ? a.mutation : 'prism';
+          const mixedPal = a.spec.palette;
+          const mixedAcc = b.spec.accent;
+
+          this._spawnById(parentSpec.id, true, {
+            x: midX,
+            y: midY,
+            scale: 0.54,
+            targetScale: 0.92,
+            mutation: babyMut,
+            customPalette: mixedPal,
+            customAccent: mixedAcc,
+            happyTimer: 1.8,
+          });
+
+          this.scenery.addFusionArc(a.x, a.y, b.x, b.y, MUTATIONS[babyMut]?.palette || mixedPal);
+          this.food.spawnEatSparkle(midX, midY, MUTATIONS[babyMut]?.palette || mixedPal, 16);
+          this.onBirth(`${parentSpec.name}小苗`, babyMut);
+          return;
+        }
+      }
+    }
+  }
+
   onGlassTap(x, y, strength = 1.0) {
     this.scenery.addShockwave(x, y, strength);
-    let puffed = false;
+    let spookedSpecies = null;
 
     for (const c of this.creatures) {
       const dx = c.x - x;
@@ -185,7 +263,10 @@ export class Ecosystem {
 
       if (c.spec.habit === 'puffer' && dist < 240) {
         c.puffHold = 4.2;
-        puffed = true;
+        spookedSpecies = '霓虹河豚';
+      } else if (c.spec.habit === 'octopus' && dist < 240) {
+        this.scenery.addInkCloud(c.x, c.y + 8);
+        if (!spookedSpecies) spookedSpecies = '機械電子章魚';
       }
 
       if (dist < 220 && c.spec.habit !== 'jelly') {
@@ -198,17 +279,19 @@ export class Ecosystem {
       }
     }
 
-    if (puffed) {
-      this.onSpook('霓虹河豚');
+    if (spookedSpecies) {
+      this.onSpook(spookedSpecies);
     }
   }
 
   getStats() {
     const active = this.getActiveCreatures();
     const fullCount = active.filter((c) => c.eatenCount >= c.spec.maxFull).length;
+    const mutatedCount = active.filter((c) => Boolean(c.mutation)).length;
     return {
       creatures: active.length,
       fullCount,
+      mutatedCount,
       foodCount: this.food.items.length,
       totalEaten: this.totalEaten,
     };
@@ -220,23 +303,43 @@ export class Ecosystem {
     const waterBot = this.scenery.h - 70;
     const span = Math.max(120, waterBot - waterTop);
 
-    // 定期補位輪換生物
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this._trySpawnReplacement();
       this.spawnTimer = 3.2 + Math.random() * 2.5;
     }
 
+    this._tryMutantBreeding(dt);
+
     const lure = this.scenery.lure;
 
     for (let i = this.creatures.length - 1; i >= 0; i--) {
       const c = this.creatures[i];
       const s = c.spec;
+      const mutBoost = c.mutation ? (MUTATIONS[c.mutation]?.speedBoost || 1.15) : 1.0;
+
+      // 魚苗緩慢長大
+      if (c.scale < c.targetScale) {
+        c.scale = Math.min(c.targetScale, c.scale + dt * 0.008);
+      }
+
+      // 變異星塵尾跡
+      if (c.mutation) {
+        c.trailTimer -= dt;
+        if (c.trailTimer <= 0) {
+          c.trailTimer = 0.085;
+          c.trail.push({ x: c.x - c.facing * s.radius * 0.5, y: c.y, life: 0.55, maxLife: 0.55 });
+          if (c.trail.length > 10) c.trail.shift();
+        }
+      }
+      for (let t = c.trail.length - 1; t >= 0; t--) {
+        c.trail[t].life -= dt;
+        if (c.trail[t].life <= 0) c.trail.splice(t, 1);
+      }
 
       c.happyTimer = Math.max(0, c.happyTimer - dt);
       c.spookTimer = Math.max(0, c.spookTimer - dt);
 
-      // 河豚膨脹平滑動畫
       if (c.puffHold > 0) {
         c.puffHold -= dt;
         c.puff = Math.min(1, c.puff + dt * 4.5);
@@ -244,7 +347,6 @@ export class Ecosystem {
         c.puff = Math.max(0, c.puff - dt * 1.1);
       }
 
-      // 消化系統：吃飽後緩慢消化變回飢餓
       if (c.eatenCount > 0) {
         c.digestTimer += dt;
         if (c.digestTimer >= 9.5) {
@@ -256,8 +358,7 @@ export class Ecosystem {
       c.belly += (targetBelly - c.belly) * Math.min(1, dt * 3.5);
       const isFull = c.eatenCount >= s.maxFull;
 
-      // 停留倒數（僅在自動輪班模式下，且缸內無飼料時才自然換班）
-      if (this.autoRotate && this.food.items.length === 0) {
+      if (this.autoRotate && this.food.items.length === 0 && !c.mutation) {
         c.stayTimer -= dt;
       }
       if (this.autoRotate && c.stayTimer <= 0 && !c.leaving && this.getActiveCreatures().length > 4) {
@@ -265,23 +366,23 @@ export class Ecosystem {
         c.leaveDir = c.x > w * 0.5 ? 1 : -1;
       }
 
-      // 1. 尋找最近可吃飼料
+      // 1. 尋找飼料或煉金藥水（藥水就算吃飽了也忍不住被吸引！）
       let targetFood = null;
-      if (!isFull && !c.leaving && c.spookTimer <= 0 && s.habit !== 'jelly') {
+      if (!c.leaving && c.spookTimer <= 0 && s.habit !== 'jelly') {
         let bestScore = Infinity;
         for (const f of this.food.items) {
           if (f.eaten) continue;
+          if (isFull && !f.type.isPotion) continue;
           if (s.habit === 'crab' && !f.onSand && f.y < waterBot - 48) continue;
           const d = Math.hypot(f.x - c.x, f.y - c.y);
           const score = d / (f.type.attractiveness || 1);
-          if (score < bestScore && d < 320) {
+          if (score < bestScore && d < 350) {
             bestScore = score;
             targetFood = f;
           }
         }
       }
 
-      // 2. 決定目標點與速度
       let desiredVx = c.vx;
       let desiredVy = c.vy;
 
@@ -289,70 +390,56 @@ export class Ecosystem {
         const exitSpeed = c.manualLeave ? Math.max(85, s.speed * 2.1) : s.speed * 1.05;
         desiredVx = c.leaveDir * exitSpeed;
         desiredVy = Math.sin(time * 2 + c.phase) * 8;
-        if (c.x < -s.radius - 60 || c.x > w + s.radius + 60) {
+        if (c.x < -s.radius - 70 || c.x > w + s.radius + 70) {
           this.creatures.splice(i, 1);
           continue;
         }
       } else if (s.habit === 'crab') {
-        // 沙地螃蟹：只在沙地上左右橫行
         if (targetFood) {
           const dx = targetFood.x - c.x;
-          desiredVx = Math.sign(dx) * Math.min(s.chaseSpeed, Math.abs(dx) * 3);
+          desiredVx = Math.sign(dx) * Math.min(s.chaseSpeed * mutBoost, Math.abs(dx) * 3);
         } else {
           c.retargetTimer -= dt;
           if (c.retargetTimer <= 0 || Math.abs(c.targetX - c.x) < 12) {
-            c.targetX = 55 + Math.random() * (w - 110);
+            c.targetX = 55 + Math.random() * Math.max(120, w - 110);
             c.retargetTimer = 2.5 + Math.random() * 4.5;
           }
           const dx = c.targetX - c.x;
-          desiredVx = Math.abs(dx) < 8 ? 0 : Math.sign(dx) * s.speed;
+          desiredVx = Math.abs(dx) < 8 ? 0 : Math.sign(dx) * s.speed * mutBoost;
         }
         desiredVy = 0;
       } else if (s.habit === 'jelly') {
-        // 水母：垂直脈動漂浮
         const pulseLift = Math.max(0, Math.sin(time * 3.0 + c.phase));
         c.retargetTimer -= dt;
         if (c.retargetTimer <= 0) {
-          c.targetX = 70 + Math.random() * (w - 140);
+          c.targetX = 70 + Math.random() * Math.max(120, w - 140);
           c.targetY = waterTop + (0.18 + Math.random() * 0.48) * span;
           c.retargetTimer = 4 + Math.random() * 5;
         }
         desiredVx = Math.max(-18, Math.min(18, (c.targetX - c.x) * 0.25));
         desiredVy = (c.targetY - c.y) * 0.35 - pulseLift * 18 + 9;
       } else if (targetFood) {
-        // 搶食模式！
         const dx = targetFood.x - c.x;
         const dy = targetFood.y - c.y;
         const dist = Math.hypot(dx, dy) || 1;
-        desiredVx = (dx / dist) * s.chaseSpeed;
-        desiredVy = (dy / dist) * s.chaseSpeed;
+        desiredVx = (dx / dist) * s.chaseSpeed * mutBoost;
+        desiredVy = (dy / dist) * s.chaseSpeed * mutBoost;
 
-        // 吃到飼料判定
-        if (dist < s.radius * 0.72 + 7) {
-          targetFood.eaten = true;
-          c.eatenCount = Math.min(s.maxFull, c.eatenCount + 1);
-          c.digestTimer = 0;
-          c.happyTimer = 1.1;
-          this.totalEaten += 1;
-          this.food.spawnEatSparkle(targetFood.x, targetFood.y, s.palette);
-          this.scenery.spawnBubble(c.x + c.facing * 10, c.y - 4, 2.0);
-          this.onFishAte(s.name, targetFood.type.id, this.totalEaten);
+        if (dist < s.radius * c.scale * 0.72 + 8) {
+          this._handleEat(c, targetFood);
         }
       } else if (lure.active && c.spookTimer <= 0 && s.habit !== 'seahorse') {
-        // 追逐手機霓虹逗魚光點！
         const dx = lure.x - c.x;
         const dy = lure.y - c.y;
         const dist = Math.hypot(dx, dy) || 1;
         if (dist > 34) {
-          desiredVx = (dx / dist) * s.chaseSpeed * 0.82;
-          desiredVy = (dy / dist) * s.chaseSpeed * 0.82;
+          desiredVx = (dx / dist) * s.chaseSpeed * 0.85 * mutBoost;
+          desiredVy = (dy / dist) * s.chaseSpeed * 0.85 * mutBoost;
         } else {
-          // 圍繞光點打轉
-          desiredVx = (-dy / dist) * s.speed;
-          desiredVy = (dx / dist) * s.speed;
+          desiredVx = (-dy / dist) * s.speed * mutBoost;
+          desiredVy = (dx / dist) * s.speed * mutBoost;
         }
       } else {
-        // 各自習性巡游
         if (s.habit === 'breather') {
           c.breathTimer -= dt;
           if (c.breathTimer <= 0) c.breathing = true;
@@ -388,41 +475,34 @@ export class Ecosystem {
           const dx = c.targetX - c.x;
           const dy = c.targetY - c.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const cruise = isFull ? s.speed * 0.72 : s.speed;
+          const cruise = (isFull ? s.speed * 0.72 : s.speed) * mutBoost;
           desiredVx = (dx / dist) * cruise;
           desiredVy = (dy / dist) * cruise + Math.sin(time * 2.1 + c.phase) * 5;
         }
       }
 
-      // 3. 螃蟹額外觸底吃食判定
+      // 螃蟹吃食判定
       if (s.habit === 'crab' && targetFood && Math.hypot(targetFood.x - c.x, targetFood.y - c.y) < 22) {
-        targetFood.eaten = true;
-        c.eatenCount = Math.min(s.maxFull, c.eatenCount + 1);
-        c.digestTimer = 0;
-        c.happyTimer = 1.1;
-        this.totalEaten += 1;
-        this.food.spawnEatSparkle(targetFood.x, targetFood.y, s.palette);
-        this.onFishAte(s.name, targetFood.type.id, this.totalEaten);
+        this._handleEat(c, targetFood);
       }
 
-      // 4. 群體避讓（平時互相禮讓，搶食時減弱避讓）
+      // 群體避讓
       if (!c.leaving && s.habit !== 'crab') {
         const sepWeight = targetFood ? 0.25 : 1.0;
         for (const other of this.creatures) {
           if (other === c || other.spec.habit === 'crab') continue;
           const dx = c.x - other.x;
           const dy = c.y - other.y;
-          const minDist = (s.radius + other.spec.radius) * 1.15;
+          const minDist = (s.radius * c.scale + other.spec.radius * other.scale) * 1.1;
           const dist = Math.hypot(dx, dy);
           if (dist > 0.1 && dist < minDist) {
-            const push = ((minDist - dist) / minDist) * 42 * sepWeight;
+            const push = ((minDist - dist) / minDist) * 40 * sepWeight;
             desiredVx += (dx / dist) * push;
             desiredVy += (dy / dist) * push;
           }
         }
       }
 
-      // 5. 平滑轉向與更新座標
       const smooth = c.spookTimer > 0 ? 1.8 : (targetFood ? 5.2 : 2.6);
       c.vx += (desiredVx - c.vx) * Math.min(1, dt * smooth);
       c.vy += (desiredVy - c.vy) * Math.min(1, dt * smooth);
@@ -440,15 +520,12 @@ export class Ecosystem {
         c.y = this.scenery.getSandY(c.x) - 10;
       } else {
         const topLim = TANK_CONFIG.waterSurfaceY + 14;
-        const botLim = this.scenery.getSandY(c.x) - s.radius * 0.65 - 6;
+        const botLim = this.scenery.getSandY(c.x) - s.radius * c.scale * 0.65 - 6;
         if (c.y < topLim) { c.y = topLim; c.vy = Math.abs(c.vy) * 0.3; }
         if (c.y > botLim) { c.y = botLim; c.vy = -Math.abs(c.vy) * 0.3; }
       }
 
-      // 朝向與仰角
-      if (Math.abs(c.vx) > 4) {
-        c.facing = c.vx >= 0 ? 1 : -1;
-      }
+      if (Math.abs(c.vx) > 4) c.facing = c.vx >= 0 ? 1 : -1;
       const targetTilt = Math.max(-0.38, Math.min(0.38, (c.vy / (Math.abs(c.vx) + 40)) * c.facing * 0.7));
       c.tilt += (targetTilt - c.tilt) * Math.min(1, dt * 6);
     }

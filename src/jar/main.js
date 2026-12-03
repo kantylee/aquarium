@@ -179,7 +179,18 @@ link.on(MSG_TYPE.EATEN, (data) => {
 
 link.on(MSG_TYPE.SPOOK, (data) => {
   if (navigator.vibrate) navigator.vibrate([30, 35, 30]);
-  showFeedback(`🐡 ${data.species || '河豚'}嚇到鼓起來了！`);
+  const verb = data.species === '機械電子章魚' ? '噴出霓虹墨雲！' : '嚇到鼓起來了！';
+  showFeedback(`🫧 ${data.species || '河豚'}${verb}`);
+});
+
+link.on(MSG_TYPE.MUTATE, (data) => {
+  if (navigator.vibrate) navigator.vibrate([22, 30, 45]);
+  showFeedback(`🧬 ${data.species || '魚'}進化：${data.label || '變異'}！`);
+});
+
+link.on(MSG_TYPE.BIRTH, (data) => {
+  if (navigator.vibrate) navigator.vibrate([25, 30, 25, 30, 50]);
+  showFeedback(`✨ 誕生混色變異魚苗：${data.species || '小魚'}！`);
 });
 
 link.on('presence', (p) => {

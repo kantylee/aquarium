@@ -307,8 +307,17 @@ export class JarScene {
     for (const ch of lidChild) ch.position.x = -side * 0.50;
     this.lidPivot.rotation.z = -side * physics.lidAngle;
 
+    // 幻彩超頻藥水：讓 3D 玻璃瓶霓虹環與藥水魔珠即時彩虹變色！
+    if (this.currentFood.id === 'potion_prism') {
+      const hue = (timeSec * 0.22) % 1;
+      this.neonRingMat.color.setHSL(hue, 1.0, 0.62);
+      this.pelletMat.color.setHSL(hue, 1.0, 0.65);
+      this.pelletMat.emissive.setHSL((hue + 0.12) % 1, 1.0, 0.5);
+      this.rimLight.color.setHSL(hue, 1.0, 0.6);
+    }
+
     // 全息底座慢轉
-    this.baseGroup.rotation.y = timeSec * 0.35;
+    this.baseGroup.rotation.y = timeSec * (this.currentFood.isPotion ? 0.75 : 0.35);
 
     // 同步 InstancedMesh 顆粒座標
     let idx = 0;

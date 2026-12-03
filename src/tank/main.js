@@ -29,6 +29,7 @@ const statusText = document.getElementById('conn-text');
 const statsLine = document.getElementById('stats-line');
 const modeButtons = document.querySelectorAll('[data-view-mode]');
 const btnSound = document.getElementById('btn-sound');
+const btnTheme = document.getElementById('btn-theme');
 const btnFoodType = document.getElementById('btn-food-type');
 const btnTapGlass = document.getElementById('btn-tap');
 const btnInlineJar = document.getElementById('btn-inline-jar');
@@ -79,8 +80,19 @@ const ecosystem = new Ecosystem(scenery, foodSystem, {
   },
   onSpook(speciesName) {
     audio.playPuff();
-    showToast(`🐡 ${speciesName} 嚇到鼓起來了！`);
+    const verb = speciesName === '機械電子章魚' ? '噴出霓虹墨雲了！' : '嚇到鼓起來了！';
+    showToast(`🫧 ${speciesName} ${verb}`);
     link.send(MSG_TYPE.SPOOK, { species: speciesName }, 'jar');
+  },
+  onMutate(speciesName, mutation, label) {
+    audio.playMutate();
+    showToast(`🧬 ${speciesName} 進化成【${label}】！`);
+    link.send(MSG_TYPE.MUTATE, { species: speciesName, mutation, label }, 'jar');
+  },
+  onBirth(speciesName, mutation) {
+    audio.playBirth();
+    showToast(`✨ 變異魚融合誕生了【${speciesName}】！`);
+    link.send(MSG_TYPE.BIRTH, { species: speciesName, mutation }, 'jar');
   },
 });
 
@@ -159,12 +171,21 @@ btnSound.addEventListener('click', () => {
   btnSound.classList.toggle('active', on);
 });
 
-// 切換本機點擊投餵的飼料種類
+// 切換場景主題：🏮 港風賽博 vs 🌊 經典深海
+btnTheme.addEventListener('click', () => {
+  const next = scenery.theme === 'hk_cyber' ? 'deep_sea' : 'hk_cyber';
+  scenery.setTheme(next);
+  btnTheme.textContent = next === 'hk_cyber' ? '🏮 港風賽博' : '🌊 經典深海';
+  btnTheme.classList.toggle('active', next === 'hk_cyber');
+  showToast(next === 'hk_cyber' ? '🏮 已切換：港風賽博龍門水景' : '🌊 已切換：經典純淨深海');
+});
+
+// 切換本機點擊投餵的飼料／煉金藥水種類
 btnFoodType.addEventListener('click', () => {
   foodTypeIdx = (foodTypeIdx + 1) % FOOD_TYPE_ORDER.length;
   const f = FOOD_TYPES[FOOD_TYPE_ORDER[foodTypeIdx]];
-  btnFoodType.textContent = `✨ ${f.name}`;
-  showToast(`已切換點選飼料：${f.name}`);
+  btnFoodType.textContent = f.isPotion ? `🧬 ${f.name}` : `✨ ${f.name}`;
+  showToast(f.isPotion ? `🧬 已切換煉金藥水：${f.name}（魚吃了會變異！）` : `已切換飼料：${f.name}`);
 });
 
 // 敲玻璃按鈕
@@ -193,9 +214,9 @@ btnCloseDrawer.addEventListener('click', () => toggleInlineDrawer(false));
 
 // ---------- 魚種選擇與主題預設控制台 ----------
 const SPECIES_PRESETS = {
-  reef: {
-    label: '🌊 珊瑚礁精選',
-    ids: ['angelfish', 'clownfish', 'puffer', 'turtle', 'seahorse', 'crab'],
+  hk: {
+    label: '🏮 港風龍門原創陣容',
+    ids: ['koi', 'koi', 'arowana', 'neon_dragon', 'cyber_octo', 'puffer', 'crab'],
   },
   deep: {
     label: '🦈 深海巨獸館',
@@ -206,8 +227,8 @@ const SPECIES_PRESETS = {
     ids: ['puffer', 'puffer', 'puffer', 'puffer', 'puffer', 'crab'],
   },
   all: {
-    label: '✨ 全明星大集合',
-    ids: SPECIES.map((s) => s.id),
+    label: '✨ 全明星大集合（14 隻上限）',
+    ids: SPECIES.slice(0, 14).map((s) => s.id),
   },
 };
 
@@ -234,10 +255,10 @@ function buildSpeciesPanel() {
     name.className = 'species-name';
     name.textContent = s.name;
 
-    if (s.slots > 1 || s.kind === 'visitor') {
+    if (s.tag || s.slots > 1 || s.kind === 'visitor') {
       const tag = document.createElement('span');
       tag.className = 'species-tag';
-      tag.textContent = s.slots > 1 ? '大型' : '訪客';
+      tag.textContent = s.tag || (s.slots > 1 ? '大型' : '訪客');
       name.appendChild(tag);
     }
 
@@ -554,7 +575,7 @@ function tick(now) {
   if (statTimer >= 0.4) {
     statTimer = 0;
     const st = ecosystem.getStats();
-    statsLine.textContent = `${currentFps} FPS · 生物 ${st.creatures} · 吃飽 ${st.fullCount} · 飼料 ${st.foodCount} · 累計進食 ${st.totalEaten}`;
+    statsLine.textContent = `${currentFps} FPS · 生物 ${st.creatures} · 變異 ${st.mutatedCount} · 飼料 ${st.foodCount} · 進食 ${st.totalEaten}`;
     if (speciesPanelOpen) refreshSpeciesCounts();
   }
 
