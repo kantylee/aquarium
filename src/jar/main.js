@@ -3,6 +3,7 @@
 
 import { FOOD_TYPES, JAR_CONFIG } from '../shared/config.js';
 import { initI18n } from '../shared/i18n.js';
+import { JarAudioEngine } from '../shared/jar-audio.js';
 import { AquariumLink } from '../shared/link.js';
 import { MSG_TYPE, getOrCreateRoomCode, sanitizeRoomCode } from '../shared/protocol.js';
 import { JarPhysics } from './jar-physics.js';
@@ -38,6 +39,41 @@ if (!isEmbedded && !roomCode) {
 const link = new AquariumLink('jar', { room: roomCode, embedded: isEmbedded });
 const physics = new JarPhysics();
 const scene = new JarScene(stageEl);
+
+const jarAudio = new JarAudioEngine({
+  enabled: !isEmbedded,
+  defaultThrottleMs: 80,
+  recipes: {
+    tap: {
+      throttleMs: 45,
+      layers: [
+        { type: 'tone', wave: 'sine', freq: 1180, freqEnd: 740, duration: 0.085, gain: 0.11, attack: 0.003, jitter: 0.05 },
+        { type: 'tone', wave: 'triangle', freq: 340, freqEnd: 220, duration: 0.06, gain: 0.06, attack: 0.003 },
+      ],
+    },
+    lure: (s) => ({
+      throttleMs: 80,
+      layers: [
+        { type: 'tone', wave: 'sine', freq: 580 + (s.xNorm ?? 0.5) * 420, freqEnd: 740 + (1 - (s.yNorm ?? 0.5)) * 280, duration: 0.06, gain: 0.05, attack: 0.006 },
+      ],
+    }),
+    spook: {
+      throttleMs: 80,
+      layers: [
+        { type: 'tone', wave: 'sine', freq: 260, freqEnd: 520, duration: 0.14, gain: 0.11, attack: 0.008 },
+        { type: 'noise', filter: 'bandpass', freq: 1100, q: 1.5, duration: 0.11, gain: 0.06 },
+      ],
+    },
+    mutate: {
+      throttleMs: 80,
+      layers: [
+        { type: 'tone', wave: 'triangle', freq: 523.25, freqEnd: 783.99, duration: 0.12, gain: 0.085, attack: 0.006 },
+        { type: 'tone', wave: 'sine', freq: 1046.5, freqEnd: 1318.5, duration: 0.18, delay: 0.06, gain: 0.08, attack: 0.008 },
+      ],
+    },
+  },
+});
+jarAudio.bindToggleButton(document.getElementById('btn-jar-sound'));
 
 let currentFoodId = 'pellet';
 let currentTool = 'jar';
@@ -106,6 +142,7 @@ foodButtons.forEach((btn) => {
     foodButtons.forEach((b) => b.classList.toggle('active', b.dataset.food === id));
     scene.setFoodType(FOOD_TYPES[id]);
     physics.resetFull();
+    jarAudio.play('uiTap');
   });
 });
 
@@ -114,6 +151,7 @@ function setTool(tool) {
   toolButtons.forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
   lurePad.classList.toggle('active', tool === 'lure');
   tapOverlay.classList.toggle('active', tool === 'tap');
+  jarAudio.play('uiTap');
   if (tool !== 'lure') {
     link.send(MSG_TYPE.LURE, { active: false }, 'tank');
   }
@@ -127,6 +165,7 @@ tapBtn.addEventListener('pointerdown', () => {
   tapBtn.classList.add('pulse');
   setTimeout(() => tapBtn.classList.remove('pulse'), 180);
   if (navigator.vibrate) navigator.vibrate(25);
+  jarAudio.play('tap');
   showFeedback('🫧 咚！敲了一下魚缸玻璃');
 });
 
@@ -144,6 +183,7 @@ function updateLureFromEvent(ev) {
   if (now - lastLureSent > 35) {
     lastLureSent = now;
     link.send(MSG_TYPE.LURE, { active: true, xNorm: nx, yNorm: ny }, 'tank');
+    jarAudio.play('lure', { xNorm: nx, yNorm: ny });
   }
 }
 
@@ -175,22 +215,26 @@ function showFeedback(text) {
 link.on(MSG_TYPE.EATEN, (data) => {
   eatenTotal++;
   if (navigator.vibrate) navigator.vibrate(14);
+  jarAudio.play('eat');
   showFeedback(`🐟 ${data.species || '魚'}吃到了！(${eatenTotal})`);
 });
 
 link.on(MSG_TYPE.SPOOK, (data) => {
   if (navigator.vibrate) navigator.vibrate([30, 35, 30]);
+  jarAudio.play('spook');
   const verb = data.species === '機械電子章魚' ? '噴出星光墨雲！' : '嚇到鼓起來了！';
   showFeedback(`🫧 ${data.species || '河豚'}${verb}`);
 });
 
 link.on(MSG_TYPE.MUTATE, (data) => {
   if (navigator.vibrate) navigator.vibrate([22, 30, 45]);
+  jarAudio.play('mutate');
   showFeedback(`🧬 ${data.species || '魚'}進化：${data.label || '變異'}！`);
 });
 
 link.on(MSG_TYPE.BIRTH, (data) => {
   if (navigator.vibrate) navigator.vibrate([25, 30, 25, 30, 50]);
+  jarAudio.play('celebrate');
   showFeedback(`✨ 誕生混色變異魚苗：${data.species || '小魚'}！`);
 });
 
@@ -217,7 +261,14 @@ function loop(now) {
   const tiltDeg = currentTool === 'jar' ? tiltInput.update(dt) : 0;
   const poured = physics.step(dt, tiltDeg);
 
-  if (poured > 0) pendingPourCount += poured;
+  if (poured > 0) {
+    pendingPourCount += poured;
+    jarAudio.play('pour', {
+      tiltDeg,
+      fillRatio: physics.fillRatio,
+      pitchScale: FOOD_TYPES[currentFoodId]?.isPotion ? 1.25 : 1.0,
+    });
+  }
 
   if (pendingPourCount > 0 && now - lastSendTime >= JAR_CONFIG.sendIntervalMs) {
     const batch = pendingPourCount;
