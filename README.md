@@ -1,87 +1,30 @@
-# 互動魚缸 Aquarium（跨屏互動網頁版）
+# 互動魚缸 Aquarium
 
-專為跨屏互動打造的網頁版生態魚缸，一套程式碼同時支援 **Cloudflare Workers + Durable Objects（全球低延遲 WebSocket 房間）**、**GitHub Pages（純靜態零後端 P2P）** 以及 **本機 Python 3 離線測試**！
+在瀏覽器裡養一缸會發光的海洋生物。電腦開大畫面當魚缸，手機掃 QR Code 就會變成 3D 魚食罐，歪一下手機就能把飼料倒進水裡；不想拿手機的話，電腦側邊也內嵌了一個 3D 罐可以直接試玩。
 
-- **⚡ Cloudflare Workers 正式版（推薦，不懼防火牆）**：https://aquarium.kantylee.workers.dev/
-- **🌐 GitHub Pages 純靜態 P2P 版**：https://kantylee.github.io/aquarium/
-- **📱 直接開啟手機 3D 魚食罐**：https://aquarium.kantylee.workers.dev/jar
+- 線上試玩：https://aquarium.kantylee.workers.dev/
+- 手機魚食罐：https://aquarium.kantylee.workers.dev/jar
+- 備用入口（GitHub Pages）：https://kantylee.github.io/aquarium/
 
-- **iPhone & Android 正式 HTTPS 陀螺儀**：直接擁有受信任 HTTPS 憑證，手機掃碼就能歪斜傾倒 3D 魚食（免裝 App、免自簽憑證警告）
-- **獨立房間碼＋多人同樂**：打開魚缸自動分配 4 碼房號（例如 `?room=K7M2`），朋友各自開網頁互不干擾；把手機連結丟進群組還能**多支手機同時狂倒魚食進同一缸**！
-- **單機也能馬上玩**：內建「側邊內嵌 3D 魚食罐」抽屜，打開頁面 3 秒內就能試玩
+## 裡面有什麼好玩的
 
----
+- **16 種發光海洋生物**：除了神仙魚、小丑魚、海龜、水母和沙底撿漏的螃蟹，還有敲玻璃會鼓成刺球的河豚、會噴星光墨雲的電子章魚、大白鯊與深海燈籠魚，都可以自由切換陣容。
+- **物理互動水草與海葵**：水草和海葵觸手會對水流起反應，魚游過去、用逗魚光點掃過或敲玻璃時，草叢會被推開再慢慢彈回來。
+- **跨屏 3D 魚食罐與雙向回饋**：手機可以倒 3 種飼料／藥水（吃了會變異進化，兩隻變異魚還會融合出寶寶）、敲玻璃嚇魚、或當成觸控板用光點逗魚；魚吃到飼料時手機會震動提醒。
+- **雙主題與顯示模式**：可在港風賽博水底牌坊與經典深海之間切換，另外附帶 4:3 迷你畫框與 40mm 分光稜鏡鏡像模式。
 
-## 一、部署分享給朋友（兩種方式，同一份程式皆可直接上線）
+## 怎麼跑起來
 
-### 方式 A：GitHub Pages（純靜態、最簡單、永久免費）
+打開上面任一個連結就能直接玩，支援中／英文即時切換。同一套程式碼也同時相容 Cloudflare Workers（Durable Objects WebSocket）與 GitHub Pages（WebRTC P2P）。
 
-1. 在 GitHub 建立一個公開 Repository（例如 `aquarium`）
-2. 在本機專案目錄執行：
-   ```bash
-   cd aquarium
-   git remote add origin https://github.com/<你的帳號>/aquarium.git
-   git push -u origin main
-   ```
-3. 到 GitHub Repo 頁面 → **Settings** → **Pages** → Source 選 **Deploy from a branch** → Branch 選 **`main`**、資料夾選 **`/ (root)`** → 點 **Save**
-4. 約 1 分鐘後即可打開 `https://<你的帳號>.github.io/aquarium/`！
-   - 網頁會自動啟用 **WebRTC P2P (`PeerJS`)**，電腦開魚缸、手機掃 QR Code 就能直接跨網路連線（不同 Wi-Fi 也能玩）。
-
-### 方式 B：Cloudflare Workers + Durable Objects（最穩、不懼防火牆、零閒置費用）
-
-已內建 [wrangler.jsonc](wrangler.jsonc) 與使用 **WebSocket Hibernation API** 的 [worker/index.js](worker/index.js)（每間魚缸房間對應獨立 Durable Object，免費方案即可運行）：
-
-1. 在本機安裝或使用 `npx wrangler`（或到 Cloudflare Dashboard → **Workers & Pages** → **Create** → 直接連結你的 GitHub Repo！）
-   - **推薦（連 Node.js 都免裝）**：把這個 Repo 推到 GitHub 後，直接到 Cloudflare Dashboard → **Workers & Pages** → **Create application** → **Import a repository** → 選 `aquarium`，Cloudflare 會自動讀取 `wrangler.jsonc` 幫你部署！
-   - 或有 Node.js 時終端機一行部署：
-     ```bash
-     npx wrangler deploy
-     ```
-2. 部署後打開 `https://aquarium.<你的子網域>.workers.dev`，前端會自動偵測 `/api/cf-info` 並切換到 **Cloudflare 全球 WebSocket 房間中轉**，就算朋友在公司/校園嚴格防火牆下也能秒連！
-
-### 方式 C：本機開發測試（免網路、Python 3 內建即可）
+想在本機改程式的話：
 
 ```bash
-cd aquarium
 python3 server.py
 ```
 
-電腦打開 `http://localhost:8080` 即可開始改程式測試。
+然後打開 `http://localhost:8080` 即可。
 
----
+## 同系列生態缸
 
-## 二、特色玩法
-
-- **11 種發光線稿海洋生物輪班登場**：神仙魚、小丑魚（守海葵）、微光河豚（敲玻璃會鼓成刺球！）、海龜（浮上水面換氣）、賽博鯊魚、流光金魚、深海燈籠魚、流光燈魚群、發光水母、海馬、沙地螃蟹（沙底撿漏）
-- **3 種魚缸視角**：`寬屏全景缸`、`迷你畫框 (4:3)` 擬真機身框、`分光稜鏡鏡像`（配 40mm 分光稜鏡做偽全息）
-- **手機端 3 種互動道具 ＋ 雙向回饋**：
-  - `🧪 魚食罐`：3 種飼料（黃金魚糧 / 發光藍藻 / 流光豐年蝦），傾斜開蓋限流傾倒、立起自動補滿
-  - `🫧 敲玻璃`：在魚缸產生聲波震盪，嚇得河豚膨脹
-  - `✨ 逗魚光點`：手機變觸控板，魚群追著流光光球游
-  - **雙向回饋**：魚吃到飼料時，手機會震動並在瓶身全息標籤跳出即時提示！
-
----
-
-## 三、檔案結構
-
-```
-aquarium/
-├── index.html                  # 電腦魚缸主畫面（GitHub Pages & Workers 首頁）
-├── jar.html                    # 手機 3D 魚食罐頁
-├── styles/
-│   ├── tank.css
-│   └── jar.css
-├── src/
-│   ├── shared/
-│   │   ├── config.js           # 流光配色、飼料參數、物理常數
-│   │   ├── protocol.js         # 房間碼 + 跨裝置協議（含 3-byte BLE 對照）
-│   │   ├── link.js             # 三環境自適應連線（Cloudflare WS / GitHub P2P / 本地 SSE）
-│   │   └── qrcode.js           # 純 JS QR Code 產生器
-│   ├── tank/                   # 互動魚缸引擎（線稿、場景、11 種生物、生態 AI、音效）
-│   └── jar/                    # 3D 魚食罐（2D 顆粒物理、Three.js 玻璃罐、陀螺儀）
-├── worker/
-│   └── index.js                # Cloudflare Worker + Durable Object WebSocket 房間中轉
-├── wrangler.jsonc              # Cloudflare Workers 部署設定
-├── .assetsignore               # 排除非前端檔案，避免上傳成靜態資產
-└── server.py                   # 本機開發用 Python 3 雙協議伺服器
-```
+**魚缸 Aquarium** · [爬蟲 Terrarium](https://github.com/kantylee/terrarium) · [鳥舍 Aviary](https://github.com/kantylee/aviary) · [甲蟲 Beetle](https://github.com/kantylee/beetle) · [蝴蝶 Butterfly](https://github.com/kantylee/butterfly)
