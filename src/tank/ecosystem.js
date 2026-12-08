@@ -528,6 +528,11 @@ export class Ecosystem {
       if (Math.abs(c.vx) > 4) c.facing = c.vx >= 0 ? 1 : -1;
       const targetTilt = Math.max(-0.38, Math.min(0.38, (c.vy / (Math.abs(c.vx) + 40)) * c.facing * 0.7));
       c.tilt += (targetTilt - c.tilt) * Math.min(1, dt * 6);
+
+      // 魚游過時撥動水草與海葵觸手
+      if (Math.hypot(c.vx, c.vy) > 12) {
+        this.scenery.disturbWater(c.x, c.y, c.vx, c.vy, Math.max(46, s.radius * c.scale * 2.4));
+      }
     }
   }
 

@@ -3,6 +3,7 @@
 // 並包含水面波紋、投餵光門、敲缸聲波、進化光環、章魚星光墨雲、雙親融合光束與逗魚光點
 
 import { GLOW_PALETTE, TANK_CONFIG } from '../shared/config.js';
+import { VerletRope } from '../shared/verlet-rope.js';
 import { glowCircle, glowDot, glowLine, glowStroke } from './glow-draw.js';
 
 export class Scenery {
@@ -19,6 +20,8 @@ export class Scenery {
     this.lure = { active: false, x: this.w * 0.5, y: this.h * 0.45, trail: [] };
 
     this.kelpClusters = [];
+    this.kelpRopes = [];
+    this.anemoneRopes = [];
     this.anemone = {
       x: 248,
       tentacles: 13,
@@ -48,6 +51,58 @@ export class Scenery {
     }
     this.kelpClusters = clusters;
     this.anemone.x = w * 0.34;
+
+    // 建立 Verlet 互動水草鏈
+    this.kelpRopes = [];
+    for (const cluster of clusters) {
+      for (let s = 0; s < cluster.stalks; s++) {
+        const baseX = cluster.x + (s - (cluster.stalks - 1) / 2) * 14;
+        const baseY = this.getSandY(baseX) + 2;
+        const stalkH = cluster.height * (0.72 + ((s * 37) % 10) * 0.032);
+        const segs = 8;
+        this.kelpRopes.push({
+          stalkIdx: s,
+          phase: baseX * 0.05 + s * 1.1,
+          palette: cluster.palette,
+          rope: new VerletRope({
+            x: baseX,
+            y: baseY,
+            segments: segs,
+            segLen: stalkH / segs,
+            angle: -Math.PI / 2,
+            gravityY: -220,
+            damping: 0.94,
+            stiffness: 0.045,
+            iterations: 4,
+          }),
+        });
+      }
+    }
+
+    // 建立 Verlet 互動海葵觸手
+    const ax = this.anemone.x;
+    const ay = this.getSandY(ax) + 1;
+    this.anemoneRopes = [];
+    for (let i = 0; i < this.anemone.tentacles; i++) {
+      const ratio = i / (this.anemone.tentacles - 1) - 0.5;
+      const sx = ax + ratio * 36;
+      const len = 32 + (1 - Math.abs(ratio) * 1.5) * 20;
+      const segs = 4;
+      this.anemoneRopes.push({
+        phase: i * 0.7,
+        rope: new VerletRope({
+          x: sx,
+          y: ay - 3,
+          segments: segs,
+          segLen: len / segs,
+          angle: -Math.PI / 2 + ratio * 0.65,
+          gravityY: -180,
+          damping: 0.91,
+          stiffness: 0.08,
+          iterations: 4,
+        }),
+      });
+    }
   }
 
   resize(worldW, worldH) {
@@ -116,6 +171,8 @@ export class Scenery {
       alpha: 0.95,
       palette,
     });
+    const pushDir = x < this.w * 0.5 ? 180 : -180;
+    this.disturbWater(x, y, pushDir * strength, -90 * strength, 155 * strength);
   }
 
   addInkCloud(x, y) {
@@ -143,11 +200,28 @@ export class Scenery {
     });
   }
 
+  disturbWater(x, y, vx = 0, vy = 0, radius = 72) {
+    const fx = Math.max(-2.6, Math.min(2.6, vx * 0.011));
+    const fy = Math.max(-2.6, Math.min(2.6, vy * 0.011));
+    for (const k of this.kelpRopes) {
+      k.rope.applyImpulse(x, y, radius, fx, fy);
+    }
+    for (const t of this.anemoneRopes) {
+      t.rope.applyImpulse(x, y, radius * 0.85, fx, fy);
+    }
+  }
+
   setLure(active, xNorm, yNorm) {
+    const wasActive = this.lure.active;
+    const prevX = this.lure.x;
+    const prevY = this.lure.y;
     this.lure.active = !!active;
     if (active) {
       this.lure.x = Math.max(24, Math.min(this.w - 24, xNorm * this.w));
       this.lure.y = Math.max(TANK_CONFIG.waterSurfaceY + 14, Math.min(this.h - 72, yNorm * this.h));
+      if (wasActive) {
+        this.disturbWater(this.lure.x, this.lure.y, (this.lure.x - prevX) * 16, (this.lure.y - prevY) * 16, 78);
+      }
     }
   }
 
@@ -207,6 +281,16 @@ export class Scenery {
     for (let i = this.lure.trail.length - 1; i >= 0; i--) {
       this.lure.trail[i].life -= dt;
       if (this.lure.trail[i].life <= 0) this.lure.trail.splice(i, 1);
+    }
+
+    // 更新 Verlet 水草與海葵觸手
+    for (const k of this.kelpRopes) {
+      k.rope.applyWaveForce(time, 14, 1.45, k.phase);
+      k.rope.step(dt);
+    }
+    for (const t of this.anemoneRopes) {
+      t.rope.applyWaveForce(time, 9, 2.2, t.phase);
+      t.rope.step(dt);
     }
   }
 
@@ -346,57 +430,61 @@ export class Scenery {
       this._drawHkCyberBackdrop(ctx, time, holoMode);
     }
 
-    // 水草
-    for (const cluster of this.kelpClusters) {
-      for (let s = 0; s < cluster.stalks; s++) {
-        const baseX = cluster.x + (s - (cluster.stalks - 1) / 2) * 14;
-        const baseY = this.getSandY(baseX) + 2;
-        const stalkH = cluster.height * (0.72 + ((s * 37) % 10) * 0.032);
-        const segs = 9;
-        const phase = baseX * 0.05 + s * 1.1;
+    // 水草（Verlet 物理互動）
+    for (const k of this.kelpRopes) {
+      const pts = k.rope.points;
+      if (!pts || pts.length < 2) continue;
 
-        glowStroke(ctx, cluster.palette, (c) => {
-          c.moveTo(baseX, baseY);
-          for (let k = 1; k <= segs; k++) {
-            const t = k / segs;
-            const sway = Math.sin(time * 1.45 + phase + t * 2.4) * (14 * t * t);
-            c.lineTo(baseX + sway, baseY - stalkH * t);
-          }
-        }, 1.45, 0.78);
-
-        for (let k = 2; k <= segs - 1; k += 2) {
-          const t = k / segs;
-          const sway = Math.sin(time * 1.45 + phase + t * 2.4) * (14 * t * t);
-          const lx = baseX + sway;
-          const ly = baseY - stalkH * t;
-          const dir = (k + s) % 2 === 0 ? 1 : -1;
-          glowStroke(ctx, cluster.palette, (c) => {
-            c.moveTo(lx, ly);
-            c.quadraticCurveTo(lx + dir * 11, ly - 5, lx + dir * 15, ly - 11);
-          }, 1.0, 0.52);
+      glowStroke(ctx, k.palette, (c) => {
+        c.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+          const my = (pts[i].y + pts[i + 1].y) * 0.5;
+          c.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
         }
+        const tip = pts[pts.length - 1];
+        c.lineTo(tip.x, tip.y);
+      }, 1.45, 0.78);
+
+      for (let i = 2; i < pts.length - 1; i += 2) {
+        const p = pts[i];
+        const prev = pts[i - 1];
+        const stemAng = Math.atan2(p.y - prev.y, p.x - prev.x);
+        const dir = (i + k.stalkIdx) % 2 === 0 ? 1 : -1;
+        const leafAng = stemAng + dir * 0.72;
+        glowStroke(ctx, k.palette, (c) => {
+          c.moveTo(p.x, p.y);
+          c.quadraticCurveTo(
+            p.x + Math.cos(leafAng - dir * 0.25) * 9,
+            p.y + Math.sin(leafAng - dir * 0.25) * 9,
+            p.x + Math.cos(leafAng) * 16,
+            p.y + Math.sin(leafAng) * 16
+          );
+        }, 1.0, 0.52);
       }
     }
 
-    // 海葵
+    // 海葵（Verlet 物理觸手）
     const ax = this.anemone.x;
     const ay = this.getSandY(ax) + 1;
     glowStroke(ctx, this.anemone.palette, (c) => {
       c.ellipse(ax, ay - 2, 22, 6, 0, Math.PI, 0);
     }, 1.4, 0.75);
 
-    for (let i = 0; i < this.anemone.tentacles; i++) {
-      const ratio = i / (this.anemone.tentacles - 1) - 0.5;
-      const sx = ax + ratio * 36;
-      const len = 32 + (1 - Math.abs(ratio) * 1.5) * 20;
-      const sway = Math.sin(time * 2.2 + i * 0.7) * 9;
-      const tipX = sx + ratio * 22 + sway;
-      const tipY = ay - len;
+    for (const t of this.anemoneRopes) {
+      const pts = t.rope.points;
+      if (!pts || pts.length < 2) continue;
+      const tip = pts[pts.length - 1];
       glowStroke(ctx, this.anemone.palette, (c) => {
-        c.moveTo(sx, ay - 3);
-        c.quadraticCurveTo(sx + sway * 0.4, ay - len * 0.55, tipX, tipY);
+        c.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+          const my = (pts[i].y + pts[i + 1].y) * 0.5;
+          c.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+        }
+        c.lineTo(tip.x, tip.y);
       }, 1.2, 0.78);
-      glowDot(ctx, GLOW_PALETTE.amber, tipX, tipY, 1.4, 0.85);
+      glowDot(ctx, GLOW_PALETTE.amber, tip.x, tip.y, 1.4, 0.85);
     }
 
     // 沙丘底線
