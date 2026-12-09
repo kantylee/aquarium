@@ -28,6 +28,7 @@ export class TankAudio {
     }
   }
 
+  // Minnaert 氣泡物理模型：氣泡共振頻率 f0 = 3.26 / r 隨上升張力指數上滑＋微弱濺水瞬態
   playPlop() {
     if (!this.enabled) return;
     const now = performance.now();
@@ -38,21 +39,43 @@ export class TankAudio {
     if (!this.ctx) return;
 
     const t = this.ctx.currentTime;
+    const radiusM = 0.0042 + Math.random() * 0.0048; // 4.2mm ~ 9.0mm 氣泡半徑
+    const f0 = Math.max(310, Math.min(820, 3.26 / radiusM));
+    const dur = 0.062 + Math.random() * 0.025;
+
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'sine';
-    const base = 360 + Math.random() * 160;
-    osc.frequency.setValueAtTime(base, t);
-    osc.frequency.exponentialRampToValueAtTime(base * 2.1, t + 0.065);
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(f0 * (1.85 + Math.random() * 0.45), t + dur * 0.88);
 
     gain.gain.setValueAtTime(0.001, t);
-    gain.gain.linearRampToValueAtTime(0.06, t + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+    gain.gain.linearRampToValueAtTime(0.068, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
     osc.start(t);
-    osc.stop(t + 0.09);
+    osc.stop(t + dur + 0.015);
+
+    // 極短濺水高通瞬態
+    const nLen = Math.max(64, Math.floor(this.ctx.sampleRate * 0.022));
+    const buf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < nLen; i++) {
+      ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nLen, 2.5);
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2400;
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.022, t);
+    noise.connect(hp);
+    hp.connect(ng);
+    ng.connect(this.ctx.destination);
+    noise.start(t);
   }
 
   playEat(foodType = 'pellet') {
@@ -84,25 +107,52 @@ export class TankAudio {
     osc.stop(t + 0.17);
   }
 
+  // 厚玻璃阻尼模態合成（4 個非整數共振模態＋指節敲擊瞬態）
   playTap() {
     if (!this.enabled) return;
     this._ensureCtx();
     if (!this.ctx) return;
 
     const t = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(220, t);
-    osc.frequency.exponentialRampToValueAtTime(75, t + 0.14);
+    const base = 245 + Math.random() * 28;
+    const modes = [
+      { ratio: 1.0, amp: 0.085, dur: 0.22 },
+      { ratio: 2.32, amp: 0.048, dur: 0.14 },
+      { ratio: 3.89, amp: 0.026, dur: 0.09 },
+      { ratio: 5.71, amp: 0.014, dur: 0.055 },
+    ];
+    for (const m of modes) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(base * m.ratio, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(m.amp, t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + m.dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + m.dur + 0.015);
+    }
 
-    gain.gain.setValueAtTime(0.14, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.17);
+    const nLen = Math.max(48, Math.floor(this.ctx.sampleRate * 0.012));
+    const buf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < nLen; i++) {
+      ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nLen, 3.0);
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1850;
+    bp.Q.value = 2.0;
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.055, t);
+    noise.connect(bp);
+    bp.connect(ng);
+    ng.connect(this.ctx.destination);
+    noise.start(t);
   }
 
   playPuff() {

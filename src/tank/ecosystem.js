@@ -5,7 +5,20 @@
 // - 河豚膨脹、機械章魚噴星光墨雲、海龜換氣、螃蟹撿漏、逗魚光點追逐
 
 import { MUTATIONS, TANK_CONFIG } from '../shared/config.js';
+import { computeMatrixForce } from '../shared/species-matrix.js';
 import { SPECIES, drawCreature } from './fish-species.js';
+
+const MARINE_MATRIX = {
+  tetras: { tetras: 0.85, shark: -0.9, angler: -0.8 },
+  goldfish: { goldfish: 0.45, koi: 0.35, shark: -0.85, angler: -0.75 },
+  koi: { koi: 0.42, goldfish: 0.3, shark: -0.6 },
+  clownfish: { clownfish: 0.55, shark: -0.85, angler: -0.8 },
+  angelfish: { angelfish: 0.32, shark: -0.75 },
+  seahorse: { seahorse: 0.35, shark: -0.7 },
+  jellyfish: { jellyfish: -0.35 },
+  shark: { tetras: 0.22, goldfish: 0.18, shark: -0.45 },
+  angler: { angler: -0.5, '*': 0.12 },
+};
 
 export class Ecosystem {
   constructor(scenery, foodSystem, callbacks = {}) {
@@ -486,7 +499,7 @@ export class Ecosystem {
         this._handleEat(c, targetFood);
       }
 
-      // 群體避讓
+      // 群體避讓 + 跨物種吸引/排斥力矩陣
       if (!c.leaving && s.habit !== 'crab') {
         const sepWeight = targetFood ? 0.25 : 1.0;
         for (const other of this.creatures) {
@@ -500,6 +513,17 @@ export class Ecosystem {
             desiredVx += (dx / dist) * push;
             desiredVy += (dy / dist) * push;
           }
+        }
+        if (!targetFood && c.spookTimer <= 0) {
+          const mf = computeMatrixForce(s.id, c.x, c.y, this.creatures, MARINE_MATRIX, {
+            rMin: 36,
+            rMax: 165,
+            strength: 22,
+            getId: (o) => o.spec.id,
+            skip: (o) => o === c || o.spec.habit === 'crab' || o.leaving,
+          });
+          desiredVx += mf.fx;
+          desiredVy += mf.fy * 0.65;
         }
       }
 
