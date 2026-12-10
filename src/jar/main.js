@@ -164,7 +164,6 @@ tapBtn.addEventListener('pointerdown', () => {
   link.send(MSG_TYPE.TAP, { xNorm, yNorm, strength: 1.0 }, 'tank');
   tapBtn.classList.add('pulse');
   setTimeout(() => tapBtn.classList.remove('pulse'), 180);
-  if (navigator.vibrate) navigator.vibrate(25);
   jarAudio.play('tap');
   showFeedback('🫧 咚！敲了一下魚缸玻璃');
 });
@@ -214,26 +213,22 @@ function showFeedback(text) {
 
 link.on(MSG_TYPE.EATEN, (data) => {
   eatenTotal++;
-  if (navigator.vibrate) navigator.vibrate(14);
   jarAudio.play('eat');
   showFeedback(`🐟 ${data.species || '魚'}吃到了！(${eatenTotal})`);
 });
 
 link.on(MSG_TYPE.SPOOK, (data) => {
-  if (navigator.vibrate) navigator.vibrate([30, 35, 30]);
   jarAudio.play('spook');
   const verb = data.species === '機械電子章魚' ? '噴出星光墨雲！' : '嚇到鼓起來了！';
   showFeedback(`🫧 ${data.species || '河豚'}${verb}`);
 });
 
 link.on(MSG_TYPE.MUTATE, (data) => {
-  if (navigator.vibrate) navigator.vibrate([22, 30, 45]);
   jarAudio.play('mutate');
   showFeedback(`🧬 ${data.species || '魚'}進化：${data.label || '變異'}！`);
 });
 
 link.on(MSG_TYPE.BIRTH, (data) => {
-  if (navigator.vibrate) navigator.vibrate([25, 30, 25, 30, 50]);
   jarAudio.play('celebrate');
   showFeedback(`✨ 誕生混色變異魚苗：${data.species || '小魚'}！`);
 });
